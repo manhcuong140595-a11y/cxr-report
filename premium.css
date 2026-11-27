@@ -1,0 +1,262 @@
+/* CXR Premium — tối giản sang trọng. Chỉ đổi giao diện app; mẫu giấy & PDF giữ nguyên. */
+:root {
+  --md-primary: #0a46c2;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #e8f0fc;
+  --md-on-primary-container: #0a2a66;
+  --md-secondary-container: #dfeafb;
+  --md-on-secondary-container: #0a2a66;
+  --md-surface: #f2f6fc;
+  --md-surface-lowest: #ffffff;
+  --md-surface-low: #f7f9fd;
+  --md-surface-container: #ebf1fa;
+  --md-surface-high: #e2eaf6;
+  --md-surface-highest: #d8e2f2;
+  --md-on-surface: #0f1b2e;
+  --md-on-surface-variant: #51607a;
+  --md-outline: #8593ab;
+  --md-outline-variant: #d3deef;
+  --md-paper-bg: #dfe8f5;
+  --md-gold: #3a8fe0;
+  --md-shadow: 0 1px 2px #0f1b2e0d, 0 4px 16px #0f1b2e0a;
+  --md-shadow-2: 0 2px 6px #0f1b2e14, 0 12px 28px #0f1b2e14;
+  --md-font: "Inter", "SF Pro Text", "Google Sans", Roboto, system-ui, sans-serif;
+  letter-spacing: -0.005em;
+}
+:root[data-scheme="dark"] {
+  --md-primary: #8ec9ff;
+  --md-on-primary: #04163a;
+  --md-primary-container: #16253f;
+  --md-on-primary-container: #cfe4ff;
+  --md-secondary-container: #1d2c4a;
+  --md-on-secondary-container: #cfe4ff;
+  --md-surface: #0a1220;
+  --md-surface-lowest: #070c16;
+  --md-surface-low: #101a2c;
+  --md-surface-container: #142036;
+  --md-surface-high: #1c2b46;
+  --md-surface-highest: #263a5c;
+  --md-on-surface: #e6edf8;
+  --md-on-surface-variant: #a9b8d0;
+  --md-outline: #6f82a3;
+  --md-outline-variant: #28395a;
+  --md-paper-bg: #16233a;
+  --md-gold: #8ec9ff;
+}
+
+/* Hero: thẻ tối, chữ sáng, đường vàng mảnh */
+.mobile-welcome {
+  background: linear-gradient(100deg, #052a78ee 0%, #0a46c2b3 52%, #0a46c226 100%), url(hero.jpg) center / cover no-repeat !important;
+  color: #ffffff !important;
+  border-radius: 24px !important;
+  box-shadow: var(--md-shadow-2);
+  position: relative;
+  overflow: hidden;
+}
+.mobile-welcome::before {
+  content: "";
+  position: absolute;
+  right: -56px;
+  top: -56px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid #8ec9ff55;
+  border-radius: 50%;
+  background: none !important;
+  transform: none !important;
+}
+.mobile-welcome::after {
+  content: "";
+  position: absolute;
+  right: -20px;
+  top: -20px;
+  width: 118px;
+  height: 118px;
+  border: 1px solid #8ec9ff33;
+  border-radius: 50%;
+}
+.mobile-welcome small {
+  color: #d4ebff !important;
+  letter-spacing: 0.22em !important;
+  font-weight: 600 !important;
+}
+.mobile-welcome h1 {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+.welcome-stats span {
+  background: #ffffff14 !important;
+  border: 1px solid #ffffff26;
+  color: #eaf4ff !important;
+  backdrop-filter: blur(6px);
+}
+.welcome-stats b {
+  color: #d4ebff !important;
+}
+
+/* Thẻ chuyến bay: trắng, viền mảnh, bóng nhẹ */
+body[data-theme] .flight-card,
+.flight-card {
+  background: var(--md-surface-lowest) !important;
+  border: 1px solid var(--md-outline-variant) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--md-shadow);
+  transition: transform 0.2s var(--md-ease), box-shadow 0.2s var(--md-ease);
+}
+.flight-card:active {
+  transform: scale(0.985);
+}
+.flight-card strong {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.flight-badge {
+  background: var(--md-primary) !important;
+  color: #d4ebff !important;
+  border-radius: 14px !important;
+}
+.flight-badge .m3-icon {
+  color: #d4ebff !important;
+}
+
+/* Chip sắp xếp */
+.sort-bar button,
+.sort-bar .chip {
+  border-radius: 999px !important;
+  border-color: var(--md-outline-variant) !important;
+  background: var(--md-surface-lowest) !important;
+  color: var(--md-on-surface-variant) !important;
+  font-weight: 500;
+}
+.sort-bar button.on,
+.sort-bar button.active,
+.sort-bar .on {
+  background: var(--md-primary) !important;
+  border-color: var(--md-primary) !important;
+  color: #ffffff !important;
+}
+
+/* Nút Tạo chuyến bay */
+body[data-theme] .m3-fab,
+.m3-fab {
+  background: var(--md-primary) !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 24px #0a46c255 !important;
+  letter-spacing: 0.01em;
+}
+.m3-fab .m3-icon {
+  color: #d4ebff !important;
+}
+
+/* Thanh điều hướng dưới: kính mờ, chỉ báo vàng */
+#mobile-main-nav {
+  background: color-mix(in srgb, var(--md-surface-lowest) 86%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-top: 1px solid var(--md-outline-variant);
+}
+#mobile-main-nav button.active .pill {
+  background: var(--md-primary) !important;
+  color: #d4ebff !important;
+}
+#mobile-main-nav button.active {
+  color: var(--md-primary);
+}
+
+/* Màn nhập form */
+.pagehead.m3-appbar {
+  background: var(--md-surface-lowest) !important;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+.pagehead.m3-appbar h2 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.mobile-form-open .form-dock {
+  background: color-mix(in srgb, var(--md-surface-lowest) 90%, transparent) !important;
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--md-outline-variant) !important;
+}
+body[data-theme] .mobile-form-open .form-dock button,
+.mobile-form-open .form-dock button {
+  border-color: var(--md-outline-variant);
+  border-radius: 999px;
+  background: var(--md-surface-lowest);
+  color: var(--md-primary);
+  font-weight: 600;
+}
+body[data-theme] .mobile-form-open #printForm,
+.mobile-form-open #printForm {
+  background: var(--md-primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px #0a46c240;
+}
+.paper {
+  box-shadow: 0 2px 4px #0f1b2e14, 0 14px 32px #0f1b2e1a !important;
+}
+
+/* Hộp thoại & bảng chọn */
+dialog {
+  border-radius: 28px !important;
+  background: var(--md-surface-lowest) !important;
+  box-shadow: var(--md-shadow-2);
+}
+dialog h2 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+dialog input:not(.paper-input),
+dialog select,
+dialog textarea:not(.paper-input) {
+  background: var(--md-surface-low) !important;
+  border: 1px solid var(--md-outline-variant) !important;
+  border-radius: 14px !important;
+}
+dialog input:not(.paper-input):focus,
+dialog select:focus {
+  border-color: var(--md-primary) !important;
+  box-shadow: 0 0 0 3px #0a46c21f;
+  outline: none;
+}
+.mobile-section-title h2,
+.mobile-section-title h3 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+/* ---- Nền xanh trời giống icon Cam Ranh: các ô/nút màu xanh dùng cùng dải màu ---- */
+:root {
+  --md-primary: #1565e8;
+  --sky-grad: linear-gradient(155deg, #5db4ff 0%, #2377f2 50%, #0b4ccb 100%);
+}
+.flight-badge,
+body[data-theme] .m3-fab,
+.m3-fab,
+#mobile-main-nav button.active .pill,
+body[data-theme] .mobile-form-open #printForm,
+.mobile-form-open #printForm {
+  background: var(--sky-grad) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px #1565e84d, inset 0 1px 0 #ffffff55;
+}
+.flight-badge {
+  box-shadow: 0 4px 12px #1565e84d, inset 0 1px 0 #ffffff66;
+}
+.flight-badge .m3-icon,
+.m3-fab .m3-icon,
+#mobile-main-nav button.active .pill .m3-icon,
+#mobile-main-nav button.active .pill svg {
+  color: #ffffff !important;
+  fill: currentColor;
+}
+#mobile-main-nav button.active {
+  color: #1565e8 !important;
+}
+.sort-bar button.on,
+.sort-bar button.active,
+.sort-bar .on {
+  background: var(--sky-grad) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
