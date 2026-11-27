@@ -5,6 +5,22 @@
   if (window.CXRAndroid) return;
   document.documentElement.classList.add("web");
 
+  // Màn hình chờ (giống APK): hiện ngay, tối thiểu 1,6 giây, tối đa 6 giây như APK, ẩn dần khi trang đã tải xong.
+  (() => {
+    const el = document.getElementById("webSplash");
+    if (!el) return;
+    const t0 = Date.now();
+    let done = false;
+    const hide = () => {
+      if (done) return;
+      done = true;
+      const wait = Math.max(0, 1600 - (Date.now() - t0));
+      setTimeout(() => { el.classList.add("off"); setTimeout(() => el.remove(), 600); }, wait);
+    };
+    if (document.readyState === "complete") hide(); else window.addEventListener("load", hide, { once: true });
+    setTimeout(hide, 6000); // phòng khi tải chậm (giống APK)
+  })();
+
   const toFile = (name, mime, b64) => {
     const bin = atob(b64),
       u = new Uint8Array(bin.length);

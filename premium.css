@@ -326,3 +326,11 @@ body.mobile-form-open .natural-forms .inline-field.cell-fit .paper-input:focus {
 #bbbtQuick .bq-addphoto{width:auto!important;height:36px!important;padding:0 14px!important;font-size:14px!important;white-space:nowrap}
 #bbbtQuick.kb .bq-grp:not(.bq-photorow){display:block!important}
 #bbbtQuick{max-height:92dvh!important;overflow-y:auto!important}
+/* Khung xanh khi nhập: vừa đúng 1 dòng chữ (hàng nhập), không phủ cả ô nhiều dòng. */
+body.mobile-form-open .natural-forms .inline-field.cell-fit:not(:has(textarea)):focus-within::after {
+  left: calc(var(--fw) / -2) !important;
+  top: calc(var(--fw) / -2) !important;
+  width: calc(100% + var(--fw)) !important;
+  height: calc(100% + var(--fw)) !important;
+  border-radius: 3px;
+}
