@@ -476,6 +476,14 @@
     if (DELAY_BOX_423[f.id]) Object.assign(f, DELAY_BOX_423[f.id]);
   }
   if (window.CXR_FOCUS_BOUNDS?.["fsags42.3"]) for (const id of Object.keys(DELAY_BOX_423)) delete window.CXR_FOCUS_BOUNDS["fsags42.3"][id];
+  // 55.1: thu ô nhập vào đúng khoảng giữa các nhãn in sẵn để chữ không đè lên nhãn.
+  const FIX_551 = {
+    f551_acType: { x: 15.23, w: 7.8 }, f551_etd: { x: 46.5, w: 4.11 }, f551_atd2: { x: 62.61, w: 6.04 },
+    f551_depMail: { x: 52.46, w: 6.93 }, f551_belt1: { x: 18.37, w: 6.93 }
+  };
+  for (const f of CXR_FORM_LAYOUTS["fsags55.1"] || []) if (FIX_551[f.id]) Object.assign(f, FIX_551[f.id]);
+  // BBBT: chữ ở ô Duty (dòng 1) lùi sang phải một chút cho khỏi đè lên chữ "(Nhiệm vụ)".
+  for (const f of CXR_FORM_LAYOUTS.bbbt || []) if (f.id === "bbbtDuty1") { f.x = 64.06; f.w = 22.97; } // cùng khung với Duty 2/3 → chữ nằm giữa phần chấm sau "(Nhiệm vụ)"
   // ---- BBBT trang 2: tải ảnh lên ----
   const PHOTO_POS = Array.from({ length: 12 }, () => [8.06, 15.67]);
   if (CXR_FORM_LAYOUTS.bbbt && !CXR_FORM_LAYOUTS.bbbt.some((f) => f.id === "bbbtPhoto1"))
@@ -566,6 +574,7 @@
       notice("Lỗi ảnh: " + (err && err.message ? err.message : err));
     } finally {
       photoBusy = false;
+      try { window.__bbbtQuickRefresh && window.__bbbtQuickRefresh(); } catch (e) {}
     }
   }
   // APK: Java đọc + thu nhỏ ảnh rồi gọi hàm này.
@@ -973,9 +982,101 @@
   const oldInitial = initialFormValue;
   // Ô đầu form (AC TYPE, REGN...) đã lưu rỗng từ trước khi chuyến có dữ liệu → vẫn lấy từ chuyến.
   const SYNC_KEYS = /^(?:f421_|f551_|f09_|f208_)?(acType|regn|arrPaxTTL|yBag|priorityBag|arrCargo|arrYBag|arrFCBag|bbbtRegn|bbbtAcType|bbbtFlight|bbbtRoute|bbbtDateText)$/;
+  const BBBT_AUTOTICK = ["bbbtFoundParking", "bbbtFoundOffload", "bbbtBaggage"];
+  function bbbtSaved() {
+    try { return JSON.parse(localStorage.getItem("cxrBbbtPerson") || "{}"); } catch { return {}; }
+  }
+  const BBBT_GROUPS = [
+    ["Hư hỏng a – h", ["bbbtBrokenHandle", "bbbtMissingWheel", "bbbtDented", "bbbtWet", "bbbtTorn", "bbbtScratched", "bbbtLeaking", "bbbtDamageOther"]],
+    ["Nơi phát hiện", ["bbbtFoundSorting", "bbbtFoundParking", "bbbtFoundOther"]],
+    ["Loại hàng", ["bbbtBaggage", "bbbtCargo", "bbbtMail", "bbbtULD"]],
+    ["Phát hiện khi", ["bbbtFoundOffload", "bbbtFoundLoading", "bbbtFoundUnidentified", "bbbtFoundWhileOther"]],
+    ["Xử lý ban đầu", ["bbbtReportRep", "bbbtTakePicture", "bbbtTape", "bbbtHandover", "bbbtHandlingOther"]]
+  ];
+  const BBBT_VI = {
+    bbbtBrokenHandle: "Hỏng tay nắm / dây kéo", bbbtMissingWheel: "Mất bánh xe", bbbtDented: "Móp", bbbtWet: "Ướt",
+    bbbtTorn: "Rách", bbbtScratched: "Trầy xước", bbbtLeaking: "Rò rỉ", bbbtDamageOther: "Khác",
+    bbbtReportRep: "Báo cáo Đại diện Hãng", bbbtTakePicture: "Chụp hình gửi Đại diện Hãng", bbbtTape: "Cuốn băng keo",
+    bbbtHandover: "Bàn giao LnF / Kho hàng", bbbtHandlingOther: "Khác"
+  };
+  function openBbbtQuick() {
+    const f = active();
+    if (!f || !canEdit(f) || templateId !== BBBT) return;
+    const fields = formFields(), get = (id) => fields.find((x) => x.id === id);
+    let d = document.getElementById("bbbtQuick");
+    if (d) d.remove();
+    d = document.createElement("dialog");
+    d.id = "bbbtQuick";
+    d.className = "m3-sheet";
+    document.body.appendChild(d);
+    const val = (id) => formValue(f, get(id));
+    const letters = "abcdefgh";
+    const chips = (ids, grp) => ids.map((id, i) => `<label class="bq-chip"><input type="checkbox" data-id="${id}" ${val(id) === true ? "checked" : ""}><span>${/^Hư hỏng/.test(grp) ? letters[i] + ". " : ""}${escape(BBBT_VI[id] || get(id).label)}</span></label>`).join("");
+    d.innerHTML = `<div class="sheet-handle"></div><h2>Nhập nhanh BBBT</h2>
+      <div class="bq-row"><label><input placeholder="Tên (dòng 1)" data-t="bbbtPerson1" value="${escape(val("bbbtPerson1") || "")}" autocapitalize="characters"></label><label><input placeholder="Chức vụ" data-t="bbbtDuty1" value="${escape(val("bbbtDuty1") || "")}" autocapitalize="characters"></label></div>
+      <div class="bq-row"><label><input placeholder="Tên (dòng 2)" data-t="bbbtPerson2" value="${escape(val("bbbtPerson2") || "")}" autocapitalize="characters"></label><label><input placeholder="Chức vụ" data-t="bbbtDuty2" value="${escape(val("bbbtDuty2") || "")}" autocapitalize="characters"></label></div>
+      <label class="bq-one"><input placeholder="Số BBBT / Chi tiết bất thường" data-t="bbbtDetail" value="${escape(val("bbbtDetail") || "")}" autocapitalize="characters"></label>
+      <div class="bq-grp bq-photorow"><b>Ảnh <span id="bqPhotoCount"></span></b><button type="button" class="bq-addphoto" data-bq="photo" aria-label="Chọn ảnh">＋ Thêm ảnh</button><div class="bq-photos" id="bqPhotos"></div></div>
+      ${BBBT_GROUPS.map(([t, ids]) => `<div class="bq-grp"><b>${t}</b><div class="bq-chips">${chips(ids, t)}</div></div>`).join("")}
+      <div class="dialog-actions"><button type="button" class="text-btn" data-bq="x">Bỏ qua</button><button type="button" class="primary-btn" data-bq="ok">Xong</button></div>`;
+    const drawPhotos = () => {
+      const v = photoVals().filter(Boolean);
+      d.querySelector("#bqPhotoCount").textContent = "(" + v.length + "/12)";
+      d.querySelector("#bqPhotos").innerHTML = v.map((u) => `<img src="${u}" alt="">`).join("");
+      d.querySelector('[data-bq="photo"]').disabled = v.length >= 12;
+    };
+    drawPhotos();
+    window.__bbbtQuickRefresh = () => { if (d.isConnected && d.open) drawPhotos(); };
+    d.querySelector('[data-bq="photo"]').onclick = () => pickPhotos({ id: "bbbtPhoto1", replace: false });
+    d.addEventListener("close", () => { window.__bbbtQuickRefresh = null; });
+    d.querySelector('[data-bq="x"]').onclick = () => d.close();
+    d.querySelector('[data-bq="ok"]').onclick = async () => {
+      const cur = active(), up = {};
+      d.querySelectorAll("[data-t]").forEach((i) => (up[i.dataset.t] = i.value.trim().toUpperCase()));
+      d.querySelectorAll("[data-id]").forEach((i) => (up[i.dataset.id] = i.checked));
+      try { localStorage.setItem("cxrBbbtPerson", JSON.stringify({ name: up.bbbtPerson1, duty: up.bbbtDuty1, name2: up.bbbtPerson2, duty2: up.bbbtDuty2 })); } catch {}
+      const completedForms = { ...cur.completedForms };
+      delete completedForms.bbbt;
+      d.close();
+      await saveFlight({ ...cur, values: { ...cur.values, bbbt: { ...cur.values?.bbbt, ...up } }, completedForms }, "BBBT nhập nhanh", true);
+    };
+    // Đang gõ chữ (bàn phím mở): ẩn tạm các ô tick cho đủ chỗ; Enter/bấm ra ngoài ô để hiện lại.
+    const ti = [...d.querySelectorAll("[data-t]")];
+    ti.forEach((i, n) => {
+      i.addEventListener("focus", () => d.classList.add("kb"));
+      i.addEventListener("blur", () => setTimeout(() => { if (!ti.includes(document.activeElement)) d.classList.remove("kb"); }, 120));
+      i.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (ti[n + 1]) ti[n + 1].focus(); else i.blur();
+      });
+    });
+    d.showModal();
+    // Không tự nhảy vào ô Tên: để hiện đủ các nhóm ô tick; bấm vào ô nào thì gõ ô đó.
+  }
+  window.openBbbtQuick = openBbbtQuick;
+  // Chữ ký BBBT: lưu lại làm mặc định cho chuyến sau (vẫn sửa/ký lại được).
+  const SIG_RE = /^bbbtSig(Airline|Agent1|Agent2)$/;
+  const sigKey = (id) => "cxrBbbtSig_" + id;
+  function rememberSig(field, value, formId) {
+    if (formId !== BBBT || !SIG_RE.test(field.id)) return;
+    try { if (typeof value === "string" && value.startsWith("data:image/")) localStorage.setItem(sigKey(field.id), value); } catch {}
+  }
+  const rawCommitEntry = commitEntry;
+  commitEntry = function (field, value, opts) { rememberSig(field, value, opts?.formId || templateId); return rawCommitEntry.apply(this, arguments); };
+  const rawQueueCommit = queueInlineCommit;
+  queueInlineCommit = function (field, value, ctx) { rememberSig(field, value, ctx?.formId || templateId); return rawQueueCommit.apply(this, arguments); };
   const oldFormValue = formValue;
   formValue = function (f, field) {
     const v = oldFormValue(f, field);
+    // BBBT: dòng nhiệm vụ đầu tiên mặc định COORDINATOR (chỉ khi chưa từng nhập; xóa tay thì để trống).
+    if (SIG_RE.test(field.id) && f.values?.bbbt?.[field.id] === undefined) { try { return localStorage.getItem(sigKey(field.id)) || v; } catch { return v; } }
+    if (field.id === "bbbtPerson1" && f.values?.bbbt?.bbbtPerson1 === undefined) return bbbtSaved().name;
+    if (field.id === "bbbtPerson2" && f.values?.bbbt?.bbbtPerson2 === undefined) return bbbtSaved().name2 || "";
+    if (field.id === "bbbtDuty2" && f.values?.bbbt?.bbbtDuty2 === undefined) return bbbtSaved().duty2 || "";
+    if (field.id === "bbbtDuty1" && f.values?.bbbt?.bbbtDuty1 === undefined) return bbbtSaved().duty || "COORDINATOR";
+    // BBBT mới: Parking bay / Off-loading / Baggage tick sẵn (bỏ tick vẫn được).
+    if (BBBT_AUTOTICK.includes(field.id) && f.values?.bbbt?.[field.id] === undefined) return true;
     if ((v === "" || v == null) && SYNC_KEYS.test(field.id)) return initialFormValue(f, field);
     return v;
   };
@@ -1017,16 +1118,53 @@
   validateFieldInput = function (field, value) {
     if (fieldNumericKind(field) === "bags" && value !== "" && value != null && !numericEntryAllowed("bags", String(value).trim()))
       throw Error("Nhập số kiện, hoặc số kiện/số kg (vd 24/350).");
-    return fieldNumericKind(field) === "bags" ? String(value ?? "").trim() : oldValidate(field, value);
+    return fieldNumericKind(field) === "bags" ? String(value ?? "").trim().replace(/\/$/, "") : oldValidate(field, value);
   };
-  // Nút "/ kg" trên thanh nhập: chèn dấu "/" (bàn phím số không có phím này) để nhập tiếp số kg.
+  // Total Bags: dấu "/" LUÔN có khi nhập. Nhập số kiện trước "/", bấm Tiếp → nhảy ra sau "/" nhập số kg, bấm Tiếp lần nữa → sang ô khác.
+  const bagInput = (t) => (t && t.classList && t.classList.contains("paper-input") && BAGS_RE.test(t.closest("[data-field]")?.dataset.field || "") ? t : null);
+  const toKgPart = (t) => {
+    const i = t.value.indexOf("/");
+    t.setSelectionRange(i + 1, t.value.length);
+  };
+  document.addEventListener(
+    "focusin",
+    (e) => {
+      const t = bagInput(e.target);
+      if (!t) return;
+      if (!t.value.includes("/")) t.value = t.value + "/";
+      const i = t.value.indexOf("/");
+      // ô trống phần số kiện → con trỏ ở đầu; ô đã có số kiện → bôi đen số kiện để gõ đè
+      setTimeout(() => t.setSelectionRange(0, i), 0);
+    },
+    true,
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      const t = bagInput(e.target);
+      if (!t || e.key !== "Enter" || e.isComposing) return;
+      const i = t.value.indexOf("/");
+      if (i >= 0 && (t.selectionStart ?? 0) <= i && (t.selectionEnd ?? 0) <= i) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        toKgPart(t);
+      }
+    },
+    true,
+  );
+  document.addEventListener(
+    "focusout",
+    (e) => {
+      const t = bagInput(e.target);
+      if (t && /^\/?$|\/$/.test(t.value)) t.value = t.value === "/" ? "" : t.value.replace(/\/$/, "");
+    },
+    true,
+  );
+  // Nút "/ kg": nhảy sang phần số kg (sau dấu "/")
   bar.addEventListener("click", (e) => {
     if (!e.target.closest("[data-slash]") || !input) return;
-    const v = input.value;
-    if (v.includes("/")) return;
-    const at = input.selectionStart ?? v.length;
-    input.value = v.slice(0, at) + "/" + v.slice(input.selectionEnd ?? at);
-    input.setSelectionRange(at + 1, at + 1);
+    if (!input.value.includes("/")) input.value += "/";
+    toKgPart(input);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
@@ -1248,8 +1386,19 @@
         if (![...sel.options].some((o) => o.value === next)) sel.add(new Option(next, next));
         sel.value = next;
         sel.dispatchEvent(new Event("change", { bubbles: true }));
+        if (next === BBBT) setTimeout(openBbbtQuick, 150);
       };
       sel.after(bb);
+      if (templateId === BBBT) {
+        const qb = document.createElement("button");
+        qb.type = "button";
+        qb.className = "bbbt-quick-btn";
+        qb.textContent = "⚡ Nhanh";
+        qb.setAttribute("aria-label", "Mở bảng nhập nhanh BBBT");
+        qb.addEventListener("pointerdown", (e) => e.preventDefault());
+        qb.onclick = () => { input?.blur(); setTimeout(openBbbtQuick, 100); };
+        bb.after(qb);
+      }
     }
     // Ô chọn mẫu: luôn ghi gọn (vd "42.3") để APK và web hiển thị như nhau trên mọi máy.
     // BBBT đã có nút riêng → bỏ khỏi ô chọn; khi đang mở BBBT, ô chọn vẫn hiện mẫu đang dùng trước đó.
