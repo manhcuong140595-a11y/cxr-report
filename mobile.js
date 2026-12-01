@@ -981,7 +981,7 @@
   // Ô FLT No trên mẫu: phần trước "/" = chuyến đến, phần sau = chuyến đi.
   const oldInitial = initialFormValue;
   // Ô đầu form (AC TYPE, REGN...) đã lưu rỗng từ trước khi chuyến có dữ liệu → vẫn lấy từ chuyến.
-  const SYNC_KEYS = /^(?:f421_|f551_|f09_|f208_)?(acType|regn|arrPaxTTL|yBag|priorityBag|arrCargo|arrYBag|arrFCBag|bbbtRegn|bbbtAcType|bbbtFlight|bbbtRoute|bbbtDateText)$/;
+  const SYNC_KEYS = /^(?:f421_|f551_|f09_|f208_)?(acType|regn|arrPaxTTL|yBag|priorityBag|arrCargo|arrYBag|arrFCBag|bbbtRegn|bbbtAcType|bbbtFlight|bbbtRoute|bbbtDateText|vzFlight|vzRegn|vzStation|vzDate|vzRouting|vzParking|vzA320|vzA321|vzB738|vzSta|vzAta|vzStd|vzAtd|vzArrPax|vzArrCargo|vzArrBag|vzEta|vzEtd)$/;
   const BBBT_AUTOTICK = ["bbbtFoundParking", "bbbtFoundOffload", "bbbtBaggage"];
   function bbbtSaved() {
     try { return JSON.parse(localStorage.getItem("cxrBbbtPerson") || "{}"); } catch { return {}; }
@@ -1058,7 +1058,14 @@
   // Chữ ký BBBT: lưu lại làm mặc định cho chuyến sau (vẫn sửa/ký lại được).
   const SIG_RE = /^bbbtSig(Airline|Agent1|Agent2)$/;
   const sigKey = (id) => "cxrBbbtSig_" + id;
+  // Phiếu Ramp VZ: nhớ Tên / Mã nhân viên cho chuyến sau (vẫn sửa được).
+  const VZ_KEEP = { vzName: "cxrVzName", vzStaffId: "cxrVzStaff" };
+  function rememberVz(field, value, formId) {
+    if (formId !== "vzramp" || !VZ_KEEP[field.id]) return;
+    try { localStorage.setItem(VZ_KEEP[field.id], String(value || "")); } catch {}
+  }
   function rememberSig(field, value, formId) {
+    rememberVz(field, value, formId);
     if (formId !== BBBT || !SIG_RE.test(field.id)) return;
     try { if (typeof value === "string" && value.startsWith("data:image/")) localStorage.setItem(sigKey(field.id), value); } catch {}
   }
@@ -1070,6 +1077,7 @@
   formValue = function (f, field) {
     const v = oldFormValue(f, field);
     // BBBT: dòng nhiệm vụ đầu tiên mặc định COORDINATOR (chỉ khi chưa từng nhập; xóa tay thì để trống).
+    if (VZ_KEEP[field.id] && f.values?.vzramp?.[field.id] === undefined) { try { return localStorage.getItem(VZ_KEEP[field.id]) || v; } catch { return v; } }
     if (SIG_RE.test(field.id) && f.values?.bbbt?.[field.id] === undefined) { try { return localStorage.getItem(sigKey(field.id)) || v; } catch { return v; } }
     if (field.id === "bbbtPerson1" && f.values?.bbbt?.bbbtPerson1 === undefined) return bbbtSaved().name;
     if (field.id === "bbbtPerson2" && f.values?.bbbt?.bbbtPerson2 === undefined) return bbbtSaved().name2 || "";
@@ -1092,6 +1100,34 @@
     if (k === "bbbtRegn") return f.reg || ""; // A/C Regn. của BBBT (bản gốc tìm nhầm id bbbtACReg)
     if (k === "bbbtAcType") return f.acType || ""; // AC TYPE của BBBT đồng bộ từ hộp tạo chuyến
     if (k === "bbbtFlight") return f.flight || ""; // ô "Flight No." của BBBT (bản gốc tìm nhầm id bbbtFlightNo)
+    // ----- Phiếu Ramp VZ: đồng bộ từ hộp tạo chuyến -----
+    if (/^vz/.test(k)) {
+      const fl = String(f.flight || "").split(/\s*\/\s*/).map((x) => x.replace(/^VZ\s*/i, "")).filter(Boolean).join(" / ");
+      const ac = String(f.acType || "").toUpperCase();
+      switch (k) {
+        case "vzFlight": return fl;
+        case "vzRegn": return String(f.reg || "").replace(/^HS\s*-?\s*/i, "");
+        case "vzStation": return "CXR";
+        case "vzDate": return f.date ? f.date.split("-").reverse().join("/") : "";
+        case "vzRouting": return f.route || "";
+        case "vzParking": return f.stand || "";
+        case "vzA320": return /320/.test(ac) ? true : "";
+        case "vzA321": return /321/.test(ac) ? true : "";
+        case "vzB738": return /73[78]|B73/.test(ac) ? true : "";
+        case "vzSta": return f.sta || "";
+        case "vzEta": return f.sta || ""; // ETA lấy sẵn từ STA (sửa được)
+        case "vzEtd": return f.std || ""; // ETD lấy sẵn từ STD (sửa được)
+        case "vzAta": return f.ata || "";
+        case "vzStd": return f.std || "";
+        case "vzAtd": return f.atd || "";
+        case "vzArrPax": return f.pax || "";
+        case "vzArrCargo": return f.cargo || "";
+        case "vzArrBag": { // Baggage PCS/KGS: tổng số kiện (Y BAG + C BAG) của hộp tạo chuyến, "/" để nhập tiếp số kg
+          const n = (Number(f.bags) || 0) + (Number(f.cbag) || 0);
+          return n ? n + " /" : "";
+        }
+      }
+    }
     return oldInitial(f, field);
   };
 
@@ -1183,11 +1219,13 @@
   };
   Object.setPrototypeOf(renderWritingText, rawRenderWriting);
   const NA_TYPES = new Set(["text", "number", "time"]);
+  // Dòng 23–24 (ô giờ khóa) và Delay ARR (ô tự tính) cũng phải được điền N/A.
+  const NA_EXTRA = /^(?:f\d+_)?(h\d+Start|arrDelayMins)$/;
   const isBlank = (v) => v === "" || v === null || v === undefined || v === false;
   const blankFields = () => {
     const f = active();
     return formFields().filter(
-      (x) => NA_TYPES.has(x.type) && !isCalculatedTotal(x.id) && !NA_SKIP.test(x.id) && isBlank(formValue(f, x)),
+      (x) => (NA_TYPES.has(x.type) || NA_EXTRA.test(x.id)) && !isCalculatedTotal(x.id) && !NA_SKIP.test(x.id) && isBlank(formValue(f, x)),
     );
   };
   // Không đụng: ô trống gộp bên dưới "Offload last cargo" (offloadInfo) và ô Position (đã gộp vào ULD No).
