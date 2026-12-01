@@ -6,10 +6,11 @@
 - Khi được yêu cầu đẩy web: đưa đúng thay đổi đã có trong APK mới nhất lên web.
 
 ## Mốc phiên bản
-- APK mới nhất người dùng xác nhận: `CXR_Mobile_Offline_0.46_na.apk` (khớp commit `0f28b2a`).
-- Commit `c095231` (ATA→ETA, ATD→ETD) chỉ có trên web, chưa có trong APK nào.
+- APK mới nhất: `CXR_Mobile_Offline_0.46_eta.apk` = APK `0.46_na` (commit `0f28b2a`) + thay đổi ETA/ETD (commit `c095231`).
 
 ## Ghi chú kỹ thuật
 - APK = vỏ Android (WebView) + thư mục `assets/` chứa cùng mã web (`app.js`, `mobile.js`, `form-layouts.js`, `forms/`...).
-- APK gốc ký bằng chữ ký v2/v3. Muốn cài đè (giữ dữ liệu) phải ký lại bằng **đúng keystore gốc** của người dùng; ký khoá khác → phải gỡ app cũ (mất dữ liệu lưu trên máy).
+- Keystore gốc (của APK ≤ `0.46_na`) đã mất. Từ `0.46_eta` dùng **keystore mới** `cxr-release.jks`, alias `cxr`, SHA-256 cert `28:D5:BF:4E:...:8C:98` — người dùng giữ file (zip `CXR-keystore.zip`). Mỗi phiên mới: xin người dùng upload keystore để ký, cùng khoá thì cài đè được.
+- KHÔNG commit keystore/mật khẩu vào repo (repo public).
+- Cách build: lấy APK trước làm vỏ → thay file trong `assets/` (zip) → `zipalign -p 4` → `apksigner sign` (v2/v3).
 - Đặt tên APK: `CXR_Mobile_Offline_<phiên bản>_<mô tả>.apk`.
