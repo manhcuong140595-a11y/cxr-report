@@ -705,7 +705,58 @@
   // 42.3 bảng Offloaded bag trang 2: ULD No + ULD Position là MỘT cột trên mẫu → ô ULD No phủ cả cột, chữ canh giữa;
   // ô Position ẩn (không còn dùng). Toạ độ đo từ đường kẻ cột/hàng của ảnh mẫu.
   const ULD_FIX = {"bag0uldNo": {"x": 52.78, "w": 8.7027, "y": 63.8177, "h": 2.3932, "baseline": 65.4701, "align": "center"}, "bag0uldPos": {"hidden": true}, "bag1uldNo": {"x": 52.78, "w": 8.7027, "y": 66.5527, "h": 2.4501, "baseline": 68.2336, "align": "center"}, "bag1uldPos": {"hidden": true}, "bag2uldNo": {"x": 52.78, "w": 8.7027, "y": 69.3447, "h": 2.3932, "baseline": 70.9972, "align": "center"}, "bag2uldPos": {"hidden": true}, "bag3uldNo": {"x": 52.78, "w": 8.7027, "y": 72.0798, "h": 2.3932, "baseline": 73.7322, "align": "center"}, "bag3uldPos": {"hidden": true}, "bag4uldNo": {"x": 52.78, "w": 8.7027, "y": 74.8148, "h": 2.4501, "baseline": 76.4957, "align": "center"}, "bag4uldPos": {"hidden": true}, "bag5uldNo": {"x": 52.78, "w": 8.7027, "y": 77.6068, "h": 2.3932, "baseline": 79.2593, "align": "center"}, "bag5uldPos": {"hidden": true}};
-  for (const f of CXR_FORM_LAYOUTS["fsags42.3"] || []) if (ULD_FIX[f.id]) Object.assign(f, ULD_FIX[f.id], ULD_FIX[f.id].hidden ? {} : { baselineSource: "printed-line" });
+  for (const f of CXR_FORM_LAYOUTS["fsags42.3"] || []) if (ULD_FIX[f.id]) Object.assign(f, ULD_FIX[f.id], ULD_FIX[f.id].hidden ? {} : { baselineSource: "field-box" });
+
+  // ---------- Căn chữ đúng dòng chấm (đo từ ảnh mẫu, đơn vị px của ảnh gốc) ----------
+  // Ô nhiều dòng: [dòng chấm đầu tiên, khoảng cách dòng, số dòng] → chữ nằm trên dòng chấm, xuống dòng đúng dòng kế.
+  const DOT_LINE_FIX = {
+    "fsags42.3": { continuation: [217, 26.25, 5], airComments: [375, 26.4, 6] },
+    "fsags42.1": { f421_continuation: [243, 26.4, 6], f421_depRemarks: [1541, 26.3, 4], f421_arrRemarks: [929, 26, 2] },
+    fsags09: { f09_briefingContent: [990, 35, 3], f09_handlingNotes: [1025, 35, 7], f09_repComments: [1305, 35, 6] },
+    "fsags55.1": { f551_handlingNotes: [1120, 39.6, 5], f551_airlineComment: [1369, 39, 3] },
+    bbbt: { bbbtComment: [1434, 29.5, 2] },
+  };
+  // Ô đơn lẻ đặt sai chỗ: baseline/x/w tính theo px ảnh gốc.
+  const DOT_POINT_FIX = {
+    "fsags55.1": {
+      f551_outCargoMailSideRemark: { baselinePx: 440 }, // đang đè lên tiêu đề "Remark"
+      f551_reasonText: { xPx: 632, baselinePx: 1041 }, // lý do Others: viết trên dòng chấm sau "Others □:", không rơi xuống tiêu đề III
+    },
+    // Vietravel: các ô có gạch dưới → chữ nằm ngay trên gạch, cả hàng thẳng nhau (số = hàng px của gạch dưới).
+    vu: Object.assign(Object.fromEntries(Object.entries({ flightNo: 130, date: 130, regn: 178, crew: 179, zone0: 429, zone1: 429, zone2: 429, zone3: 429, zone4: 429, paxJ: 473, paxY: 473, totalPax: 517, totalDeadload: 753, hold1bag: 805, hold1cargo: 805, hold1eic: 805, hold1total: 804, hold2bag: 857, hold2cargo: 856, hold2eic: 856, hold2total: 856, hold3bag: 908, hold3cargo: 908, hold3eic: 908, hold3total: 907, hold4bag: 958, hold4cargo: 958, hold4eic: 957, hold4total: 957, hold5bag: 1010, hold5cargo: 1009, hold5eic: 1009, hold5total: 1008, receivedBy: 1057, prepareBy: 1059 }).map(([k, y]) => [k, { baselinePx: y - 2 }])), {
+      route: { align: "left", baselinePx: 128 }, // SECTOR có dấu "/" in sẵn ở giữa → viết từ đầu dòng, không đè lên "/"
+    }),
+    "fsags42.1": { f421_othersTop: { align: "center" } }, // "Others:" — N/A không dính sát chữ in sẵn
+    fsags09: { f09_supA5: { baselinePx: 1273 }, f09_supA5_2: { baselinePx: 1273 } }, // hàng C3 bị tụt xuống đường kẻ
+    // "Ưu tiên……": ghi N/A trên phần chấm, sau chữ "Ưu tiên" (không đè lên nhãn in sẵn)
+    fsags208: Object.fromEntries([450, 633, 815, 995, 1172].map((dx, i) => [`f208_priority${i + 1}`, { xPx: dx + 2, baselinePx: 377 }])),
+  };
+  for (const [tid, fixes] of Object.entries(DOT_LINE_FIX))
+    for (const f of CXR_FORM_LAYOUTS[tid] || []) {
+      const fx = fixes[f.id];
+      if (!fx) continue;
+      const H = f.refHeight || 1755,
+        cap = ((f.font || 12.8) / 794) * (f.refWidth || 1241) * 0.9,
+        [first, step, n] = fx,
+        bottom = first + step * (n - 1) + 6;
+      const top = Math.min((f.y / 100) * H, first - 1 - cap);
+      Object.assign(f, { y: (top / H) * 100, h: ((Math.max(bottom, ((f.y + f.h) / 100) * H) - top) / H) * 100, baseline: ((first - 1) / H) * 100, lineStep: (step / H) * 100, lines: n, baselineSource: "printed-line" });
+    }
+  for (const [tid, fixes] of Object.entries(DOT_POINT_FIX))
+    for (const f of CXR_FORM_LAYOUTS[tid] || []) {
+      const fx = fixes[f.id];
+      if (!fx) continue;
+      const W = f.refWidth || 1241,
+        H = f.refHeight || 1755;
+      if (fx.baselinePx !== undefined) Object.assign(f, { baseline: (fx.baselinePx / H) * 100, baselineSource: "printed-line" });
+      if (fx.align) f.align = fx.align;
+      if (fx.xPx !== undefined) {
+        const right = f.x + f.w;
+        Object.assign(f, { x: (fx.xPx / W) * 100, w: right - (fx.xPx / W) * 100, align: "left" });
+      }
+    }
+  // 55.1 bảng OFFLOADED BAG chỉ có 5 hàng in sẵn; "hàng 6" nằm đè lên dòng OFFLOADED CARGO → ẩn.
+  for (const f of CXR_FORM_LAYOUTS["fsags55.1"] || []) if (/^f551_off[A-Za-z]+6$/.test(f.id)) f.hidden = true;
   // Số dòng tối đa của ô nhiều dòng có lineStep (khớp cách renderWritingText tính).
   function fieldLineCapacity(f) {
     if (!f?.multiline || !f.lineStep) return 0;
@@ -1133,10 +1184,32 @@
 
   // Họ tên dưới chữ ký: chữ to hơn một chút cho dễ đọc (formFields() ép mọi ô chữ về cỡ 12.8).
   const NAME_FONT = { f551_engineerName: 15, f551_loadingStaffName: 15 };
+  // Chữ viết trên dòng chấm/gạch dưới: nâng lên ~3px (ảnh gốc) để nét "/" và chân chữ không chạm/lem vào dòng chấm.
+  // Ô giờ (canh giữa ô) cùng hàng với ô chữ khác: dùng chung baseline để cả hàng thẳng hàng.
+  const PAX_SMALL = /^(?:f421_)?b[123](ADL|CHD|INF)$/; // ô ADL/CHD/INF rất thấp: chữ nhỏ hơn để không chạm kẻ trên
+  function alignWriting(list) {
+    for (const x of list) {
+      if (PAX_SMALL.test(x.id)) x.font = 10.5;
+      if (x.baselineSource !== "printed-line" || x.baseline === undefined) continue;
+      const W = x.refWidth || 1241,
+        H = x.refHeight || 1755;
+      x.baseline -= ((3 * W) / 1241 / H) * 100;
+    }
+    const rowMates = list.filter((x) => x.baseline !== undefined && x.baselineSource === "field-box" && /^(text|number)$/.test(x.type)); // ô bảng cùng hàng
+    for (const t of list) {
+      if (t.baselineSource !== "cell-center") continue;
+      const c = t.y + t.h / 2;
+      const mates = rowMates.filter((m) => m.page === t.page && Math.abs(m.y - t.y) < 0.2 && Math.abs(m.h - t.h) < 0.2);
+      if (!mates.length) continue;
+      const b = mates.map((m) => m.baseline).sort((a, z) => a - z)[Math.floor(mates.length / 2)];
+      if (b > t.y && b < t.y + t.h) t.baseline = b;
+    }
+  }
   const rawFormFields = formFields;
   formFields = function (...a) {
     const list = rawFormFields.apply(this, a);
     for (const x of list) if (NAME_FONT[x.id]) x.font = NAME_FONT[x.id];
+    alignWriting(list);
     if (templateId === "bbbt") arrangePhotos(list);
     return list;
   };

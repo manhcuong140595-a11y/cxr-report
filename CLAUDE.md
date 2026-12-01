@@ -6,7 +6,8 @@
 - Khi được yêu cầu đẩy web: đưa đúng thay đổi đã có trong APK mới nhất lên web.
 
 ## Mốc phiên bản
-- APK mới nhất: `CXR_Mobile_Offline_0.46_eta.apk` = APK `0.46_na` (commit `0f28b2a`) + thay đổi ETA/ETD (commit `c095231`).
+- `CXR_Mobile_Offline_0.46_eta.apk`: `CXR_Mobile_Offline_0.46_eta.apk` = APK `0.46_na` (commit `0f28b2a`) + thay đổi ETA/ETD (commit `c095231`).
+- APK mới nhất: `CXR_Mobile_Offline_0.46_nafix.apk` = `0.46_eta` + căn N/A/chữ đúng dòng chấm cho cả 8 mẫu (chỉ đổi `mobile.js`). Nhánh `main` (web) CHƯA có thay đổi này.
 
 ## Ghi chú kỹ thuật
 - APK = vỏ Android (WebView) + thư mục `assets/` chứa cùng mã web (`app.js`, `mobile.js`, `form-layouts.js`, `forms/`...).
