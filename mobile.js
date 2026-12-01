@@ -845,7 +845,7 @@
       });
       syncRoute();
     }
-    // Giờ STA/ATA/STD/ATD nhập như trên form: bàn phím số, gõ 0920 → 09:20 (tự thêm ":"),
+    // Giờ STA/ETA/STD/ETD nhập như trên form: bàn phím số, gõ 0920 → 09:20 (tự thêm ":"),
     // đủ 4 số tự sang ô sau; có nút +0 +2 +3 +5 +10 (giờ hiện tại + N phút) ngay trên bàn phím.
     const foot = form.querySelector(".dialog-footer");
     let chips = foot.querySelector(".dlg-time-chips");
@@ -1115,11 +1115,11 @@
         case "vzA321": return /321/.test(ac) ? true : "";
         case "vzB738": return /73[78]|B73/.test(ac) ? true : "";
         case "vzSta": return f.sta || "";
-        case "vzEta": return f.sta || ""; // ETA lấy sẵn từ STA (sửa được)
-        case "vzEtd": return f.std || ""; // ETD lấy sẵn từ STD (sửa được)
-        case "vzAta": return f.ata || "";
+        case "vzEta": return f.ata || f.sta || ""; // ETA từ hộp tạo chuyến (trống thì lấy STA)
+        case "vzEtd": return f.atd || f.std || ""; // ETD từ hộp tạo chuyến (trống thì lấy STD)
+        case "vzAta": return ""; // ATA thực tế: nhập tay trên phiếu
         case "vzStd": return f.std || "";
-        case "vzAtd": return f.atd || "";
+        case "vzAtd": return ""; // ATD thực tế: nhập tay trên phiếu
         case "vzArrPax": return f.pax || "";
         case "vzArrCargo": return f.cargo || "";
         case "vzArrBag": { // Baggage PCS/KGS: tổng số kiện (Y BAG + C BAG) của hộp tạo chuyến, "/" để nhập tiếp số kg
