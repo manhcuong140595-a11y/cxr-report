@@ -7,9 +7,11 @@
 
 ## Mốc phiên bản
 - `CXR_Mobile_Offline_0.46_eta.apk`: `CXR_Mobile_Offline_0.46_eta.apk` = APK `0.46_na` (commit `0f28b2a`) + thay đổi ETA/ETD (commit `c095231`).
-- APK mới nhất: `CXR_Mobile_Offline_0.46_nafix.apk` = `0.46_eta` + căn N/A/chữ đúng dòng chấm cho cả 8 mẫu (chỉ đổi `mobile.js`). Nhánh `main` (web) CHƯA có thay đổi này.
+- `CXR_Mobile_Offline_0.46_nafix.apk` = `0.46_eta` + căn N/A/chữ đúng dòng chấm cho cả 8 mẫu (chỉ đổi `mobile.js`). Nhánh `main` (web) CHƯA có thay đổi này.
+- APK mới nhất: `CXR_Mobile_Offline_0.46_noel.apk` = `0.46_nafix` + icon & màn hình chờ Giáng sinh/Tết (thay file trong `res/`, nguồn lưu ở `apk-res/`). Web không đổi.
 
 ## Ghi chú kỹ thuật
+- `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.
 - APK = vỏ Android (WebView) + thư mục `assets/` chứa cùng mã web (`app.js`, `mobile.js`, `form-layouts.js`, `forms/`...).
 - Keystore gốc (của APK ≤ `0.46_na`) đã mất. Từ `0.46_eta` dùng **keystore mới** `cxr-release.jks`, alias `cxr`, SHA-256 cert `28:D5:BF:4E:...:8C:98` — người dùng giữ file (zip `CXR-keystore.zip`). Mỗi phiên mới: xin người dùng upload keystore để ký, cùng khoá thì cài đè được.
 - KHÔNG commit keystore/mật khẩu vào repo (repo public).
