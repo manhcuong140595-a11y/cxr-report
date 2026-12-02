@@ -1624,7 +1624,7 @@
     const tools = $("templateSelect").parentElement;
     const zoom = document.createElement("div");
     zoom.className = "mobile-zoom";
-    zoom.innerHTML = `<button type="button" data-zoom="fit" class="fit-toggle"></button><button type="button" class="na-btn" data-na aria-label="N/A: điền hoặc gạch chéo ô trống">N/A</button>`;
+    zoom.innerHTML = `<button type="button" class="na-btn" data-na aria-label="N/A: điền hoặc gạch chéo ô trống">N/A</button><button type="button" data-zoom="fit" class="fit-toggle"></button>`; // N/A trước, nút thu màn hình sau (theo yêu cầu)
     tools.appendChild(zoom);
     // Nút Trang chủ ở đầu hàng chọn mẫu — chỉ hiện khi đang nhập (lúc đó thanh tiêu đề ẩn).
     const home = document.createElement("button");
