@@ -1801,7 +1801,7 @@ body[data-theme] .mobile-form-open .tools .calc-btn,
 .mobile-form-open .calc-btn { display: flex; }
 /* Bảng máy tính thu gọn, nổi, không che mờ biểu mẫu */
 body[data-theme] #calcSheet.calc-mini,
-#calcSheet.calc-mini { position: fixed; inset: auto 8px calc(env(safe-area-inset-bottom) + 92px) auto; margin: 0; width: 164px; max-width: calc(100vw - 16px); padding: 5px; border: 0; border-radius: 16px; background: var(--md-surface, #fff); color: var(--md-on-surface); box-shadow: 0 6px 24px rgba(0,0,0,.28); z-index: 9999; max-height: none; animation: none; }
+#calcSheet.calc-mini { position: fixed; inset: auto auto calc(env(safe-area-inset-bottom) + 92px) 8px; margin: 0; width: 164px; max-width: calc(100vw - 16px); padding: 5px; border: 0; border-radius: 16px; background: var(--md-surface, #fff); color: var(--md-on-surface); box-shadow: 0 6px 24px rgba(0,0,0,.28); z-index: 9999; max-height: none; animation: none; }
 #calcSheet .calc-grip { height: 14px; margin: -2px 0 2px; cursor: grab; touch-action: none; background: radial-gradient(circle, var(--md-outline, #8a94a6) 1.3px, transparent 1.6px) center/8px 6px repeat-x; background-size: 7px 6px; mask: linear-gradient(90deg, transparent 32%, #000 32%, #000 68%, transparent 68%); -webkit-mask: linear-gradient(90deg, transparent 32%, #000 32%, #000 68%, transparent 68%); }
 #calcSheet .calc-bar { display: flex; align-items: stretch; gap: 2px; margin-bottom: 4px; cursor: grab; touch-action: none; }
 #calcSheet .calc-screen { flex: 1; min-width: 0; background: var(--md-surface-container); border-radius: 8px; padding: 3px 6px; text-align: right; }
