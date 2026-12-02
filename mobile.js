@@ -1899,7 +1899,7 @@
       document.body.appendChild(d);
     }
     const keys = ["C", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "="];
-    d.innerHTML = `<div class="calc-bar" title="Kéo để dời máy tính"><div class="calc-screen"><div class="calc-expr" aria-live="polite"></div><div class="calc-result"></div></div><button type="button" class="calc-x" data-calc="close" aria-label="Đóng máy tính">✕</button></div>
+    d.innerHTML = `<div class="calc-grip" aria-hidden="true" title="Giữ và kéo để dời máy tính"></div><div class="calc-bar" title="Kéo để dời máy tính"><div class="calc-screen"><div class="calc-expr" aria-live="polite"></div><div class="calc-result"></div></div><button type="button" class="calc-x" data-calc="close" aria-label="Đóng máy tính">✕</button></div>
       <div class="calc-keys">${keys.map((k) => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? "op" : /[C⌫%]/.test(k) ? "fn" : ""}${k === "0" ? " zero" : ""}">${k}</button>`).join("")}</div>
       <button type="button" class="calc-fill" data-calc="fill" hidden>Điền vào: <b></b></button>`;
     const exprEl = d.querySelector(".calc-expr"),
@@ -1938,9 +1938,11 @@
       }
     };
     // Kéo thanh trên để dời chỗ (nhớ vị trí trong lúc mở app).
-    const bar = d.querySelector(".calc-bar");
+    // Kéo được ở tay cầm phía trên hoặc vùng hiện số (không phải phím).
+    const bar = d;
     bar.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button") || !e.target.closest(".calc-grip, .calc-bar")) return;
+      e.preventDefault();
       const r = d.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
       bar.setPointerCapture(e.pointerId);
       const move = (ev) => {
