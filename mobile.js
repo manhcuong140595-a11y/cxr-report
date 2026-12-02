@@ -728,7 +728,7 @@
     }),
     "fsags42.1": { f421_othersTop: { align: "center" } }, // "Others:" — N/A không dính sát chữ in sẵn
     // 42.3 DEP Delay "due to" & Remarks: chữ bắt đầu ngay đầu dòng chấm (sau nhãn in sẵn), không canh giữa
-    "fsags42.3": { depDelayReason: { xPx: 600 }, depRemarks: { align: "left" } },
+    "fsags42.3": { depDelayReason: { xPx: 598 }, depRemarks: { xPx: 175 } }, // bắt đầu ngay sau "due to" / "Remarks:"
     fsags09: { f09_supA5: { baselinePx: 1273 }, f09_supA5_2: { baselinePx: 1273 } }, // hàng C3 bị tụt xuống đường kẻ
     // "Ưu tiên……": ghi N/A trên phần chấm, sau chữ "Ưu tiên" (không đè lên nhãn in sẵn)
     fsags208: Object.fromEntries([450, 633, 815, 995, 1172].map((dx, i) => [`f208_priority${i + 1}`, { xPx: dx + 2, baselinePx: 377 }])),
@@ -1227,6 +1227,7 @@
   const NAME_FONT = { f551_engineerName: 15, f551_loadingStaffName: 15 };
   // Chữ viết trên dòng chấm/gạch dưới: chân chữ ngồi ngay trên hàng chấm (như viết tay lên dòng kẻ).
   // Ô giờ (canh giữa ô) cùng hàng với ô chữ khác: dùng chung baseline để cả hàng thẳng hàng.
+  const ZERO_GAP = new Set(["depDelayReason", "depRemarks"]); // 42.3 DEP Delay "due to" & Remarks: chữ chạm sát hàng chấm
   function alignWriting(list) {
     for (const x of list) {
       // Ô "nhiều dòng" nhưng thực tế chỉ cao 1 dòng → nhập như ô 1 dòng (khung xanh vừa dòng, không phình 3 dòng khi bấm)
@@ -1235,7 +1236,7 @@
       if (x.baselineSource !== "printed-line" || x.baseline === undefined) continue;
       const W = x.refWidth || 1241,
         H = x.refHeight || 1755;
-      x.baseline -= ((1 * W) / 1241 / H) * 100; // chân chữ ngồi sát ngay trên hàng chấm (cách 1–2px, không đè lên chấm)
+      x.baseline -= (((ZERO_GAP.has(x.id) ? 0 : 1) * W) / 1241 / H) * 100; // chân chữ ngồi sát trên hàng chấm; ô trong ZERO_GAP: khoảng cách 0
     }
     const rowMates = list.filter((x) => x.baseline !== undefined && x.baselineSource === "field-box" && /^(text|number)$/.test(x.type)); // ô bảng cùng hàng
     for (const t of list) {
