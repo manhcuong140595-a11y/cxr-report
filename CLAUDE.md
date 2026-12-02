@@ -12,7 +12,7 @@
 - **Web (`main`) = APK `0.46_noel`** (đẩy 2026-12-02, cache `cxr-noel1202a`): có N/A thẳng hàng + icon/màn hình chờ Noel (`icons/*`, `splash.jpg` 720×1560 sinh từ `apk-res/`).
 - `CXR_Mobile_Offline_0.46_deprmk.apk` = `0.46_noel` + 42.3 DEP Delay "due to"/Remarks ghi từ đầu dòng; ô "nhiều dòng" chỉ cao 1 dòng nhập như ô 1 dòng (khung xanh vừa dòng). 
 
-- APK mới nhất: `CXR_Mobile_Offline_0.46_daychu.apk` = `0.46_deprmk` + đáy chữ (kể cả dấu nặng/dấu phẩy) luôn nằm trên dòng chấm: nâng 5px; ô đang gõ khớp font thật; 208 Tổng vật liệu phụ chữ nhỏ. **Web CHƯA có `deprmk`, `daychu`** (main = `0.46_noel`).
+- APK mới nhất: `CXR_Mobile_Offline_0.46_trencham.apk` = `0.46_deprmk` + chữ ngồi ngay trên hàng chấm (nâng 1px, KHÔNG nâng cao/thu nhỏ chữ — người dùng muốn chữ sát hàng chấm); ô đang gõ khớp vị trí chữ đã điền theo font thật. (Bản `daychu` nâng 5px đã bị huỷ.) **Web CHƯA có `deprmk`, `trencham`** (main = `0.46_noel`).
 
 ## Ghi chú kỹ thuật
 - `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.
