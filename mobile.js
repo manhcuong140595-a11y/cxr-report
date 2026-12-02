@@ -756,15 +756,15 @@
       }
     }
   // Remarks / Others / Special information (42.1, 42.3) + DEP Delay "due to": chữ gõ tay bắt đầu ngay sau nhãn in sẵn,
-  // chân chữ chạm mép trên hàng chấm (khoảng cách 0). [x bắt đầu, hàng chấm] theo px ảnh gốc (đo từ ảnh mẫu).
-  const TYPED_SPOT = {"fsags42.1": {"f421_topWCHR": [357, 407], "f421_topUM": [505, 407], "f421_topINAD": [684, 407], "f421_topSTCH": [840, 407], "f421_topVIP": [993, 407], "f421_othersTop": [156, 433], "f421_othersTop2": [90, 459], "f421_arrRemarks": [175, 929], "f421_bottomWCHR": [357, 1488], "f421_bottomUM": [499, 1488], "f421_bottomINAD": [661, 1488], "f421_bottomSTCH": [800, 1488], "f421_bottomVIP": [930, 1488], "f421_depRemarks": [175, 1541]}, "fsags42.3": {"topWCHR": [357, 514], "topUM": [493, 514], "topINAD": [661, 514], "topSTCH": [805, 514], "topVIP": [947, 514], "othersTop": [156, 540], "arrRemarks": [176, 1060], "bottomWCHR": [357, 1596], "bottomUM": [488, 1596], "bottomINAD": [638, 1596], "bottomSTCH": [765, 1596], "bottomVIP": [884, 1596], "depDelayReason": [598, 1622], "depRemarks": [175, 1649]}};
+  // chân chữ chạm mép trên hàng chấm (khoảng cách 0). [x bắt đầu, hàng chấm, (x cuối = sát nhãn kế tiếp)] theo px ảnh gốc.
+  const TYPED_SPOT = {"fsags42.1": {"f421_topWCHR": [357, 407, 459], "f421_topUM": [505, 407, 617], "f421_topINAD": [684, 407, 772], "f421_topSTCH": [840, 407, 946], "f421_topVIP": [993, 407, 1137], "f421_othersTop": [156, 433], "f421_othersTop2": [90, 459], "f421_arrRemarks": [175, 929], "f421_bottomWCHR": [357, 1488, 453], "f421_bottomUM": [499, 1488, 594], "f421_bottomINAD": [661, 1488, 732], "f421_bottomSTCH": [800, 1488, 883], "f421_bottomVIP": [930, 1488, 1074], "f421_depRemarks": [175, 1541]}, "fsags42.3": {"topWCHR": [357, 514, 448], "topUM": [493, 514, 594], "topINAD": [661, 514, 738], "topSTCH": [805, 514, 900], "topVIP": [947, 514, 1080], "othersTop": [156, 540], "arrRemarks": [176, 1060], "bottomWCHR": [357, 1596, 442], "bottomUM": [488, 1596, 571], "bottomINAD": [638, 1596, 698], "bottomSTCH": [765, 1596, 837], "bottomVIP": [884, 1596, 1017], "depDelayReason": [598, 1622], "depRemarks": [175, 1649]}};
   for (const [tid, spots] of Object.entries(TYPED_SPOT))
     for (const f of CXR_FORM_LAYOUTS[tid] || []) {
       const sp = spots[f.id];
       if (!sp) continue;
       const W = f.refWidth || 1241,
         H = f.refHeight || 1755,
-        right = f.x + f.w,
+        right = sp[2] ? (sp[2] / W) * 100 : f.x + f.w,
         nx = (sp[0] / W) * 100;
       Object.assign(f, { x: nx, w: right - nx, align: "left", baseline: (sp[1] / H) * 100, baselineSource: "printed-line" });
     }
@@ -1349,7 +1349,12 @@
   const naSpotRender = renderWritingText;
   renderWritingText = function (field, value) {
     const spot = value === "N/A" && NA_OLD_SPOT[templateId]?.[field.id];
-    if (!spot) return naSpotRender(field, value);
+    if (!spot) {
+      const svg = naSpotRender(field, value);
+      // Không tự đổi cỡ chữ ở các ô này: chữ dài thì kéo dài ra, không co nhỏ.
+      if (!TYPED_SPOT[templateId]?.[field.id] || field.multiline) return svg;
+      return svg.replace(/font-size="[\d.]+"/, `font-size="${((field.font || 12) / 794) * (field.refWidth || 1241)}"`);
+    }
     const W = field.refWidth || 1241,
       H = field.refHeight || 1755,
       ax = spot[0] - (field.x / 100) * W;
