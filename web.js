@@ -74,6 +74,7 @@
   window.CXRAndroid = {
     share: (name, mime, b64) => share(toFile(name, mime, b64)),
     save: (name, mime, b64) => download(toFile(name, mime, b64)),
+    shareBlob: (name, mime, blob) => share(new File([blob], name, { type: mime || blob.type || "application/octet-stream" })),
     setScheme: (dark) => {
       const m = document.querySelector('meta[name="theme-color"]');
       if (m) m.content = dark ? "#0e1513" : "#f7faf9";

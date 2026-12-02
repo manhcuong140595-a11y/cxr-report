@@ -1199,19 +1199,6 @@
     if (d > 720) d -= 1440; // STA sau nửa đêm, đến sớm
     return String(Math.max(0, d));
   }
-  const delayFormValue = formValue;
-  formValue = function (f, field) {
-    const v = delayFormValue(f, field);
-    const pre = DELAY_FORMS[templateId];
-    if (pre !== undefined && field?.id === pre + "arrDelayMins" && f?.values?.[templateId]?.[field.id] === undefined && (v === "" || v == null))
-      return arrDelayAuto(f);
-    // Tự tick ARR Delay: đến sớm/đúng giờ → No, trễ → Yes (chỉ khi người dùng chưa tự tick ô đó).
-    if (pre !== undefined && (field?.id === pre + "arrDelayNo" || field?.id === pre + "arrDelayYes") && f?.values?.[templateId]?.[field.id] === undefined) {
-      const d = arrDelayForTick(f);
-      if (d !== null) return field.id.endsWith("Yes") ? d > 0 : d <= 0;
-    }
-    return v;
-  };
   // Sửa giờ chocked / STA → cập nhật ngay ô ARR Delay trên giấy.
   function refreshArrDelay() {
     const pre = DELAY_FORMS[templateId];
@@ -1282,6 +1269,20 @@
       }
     }
     return oldInitial(f, field);
+  };
+  // ARR Delay tự tính / tự tick đặt ở giá trị mặc định của ô → màn hình, N/A và PDF dùng chung một kết quả.
+  // (Người dùng đã tự nhập/tick/N/A thì app dùng giá trị đã lưu, không gọi tới đây.)
+  const delayInitial = initialFormValue;
+  initialFormValue = function (f, field) {
+    const pre = DELAY_FORMS[templateId];
+    if (pre !== undefined && field) {
+      if (field.id === pre + "arrDelayMins") return arrDelayAuto(f);
+      if (field.id === pre + "arrDelayNo" || field.id === pre + "arrDelayYes") {
+        const d = arrDelayForTick(f);
+        if (d !== null) return field.id.endsWith("Yes") ? d > 0 : d <= 0;
+      }
+    }
+    return delayInitial(f, field);
   };
 
   // ---------- Ô đang gõ: chữ đúng ngang chữ đã điền (theo font thật của máy) ----------
@@ -1615,7 +1616,7 @@
     setupCompleteButton();
     prewarmPdf();
     pdfCache = null;
-    schedulePrerender(2500);
+    schedulePrerender(1200);
     document.body.classList.add("mobile-form-open");
     document.body.classList.remove("mobile-typing");
     input = null;
@@ -1856,6 +1857,14 @@
       return null;
     }
   }
+  const pdfPageCache = new Map(); // khóa trang → ảnh trang đã vẽ
+  function pageKey(f, tpl, fields, i) {
+    try {
+      return [tpl.id, i, f.flight, f.date, window.CXR_PDF_SCALE, window.CXR_PDF_QUALITY, JSON.stringify(fields.filter((x) => x.page === i).map((x) => [x.id, formValue(f, x) ?? ""]))].join("|");
+    } catch {
+      return null;
+    }
+  }
   function buildPdf(f, key) {
     if (pdfJob && pdfJob.key === key) return pdfJob.promise;
     const flight = structuredClone(f),
@@ -1863,8 +1872,20 @@
       fields = formFields(templateId);
     const promise = (async () => {
       await document.fonts.ready;
+      // Chỉ vẽ lại trang có ô thay đổi; trang không đổi lấy lại bản đã vẽ.
       const pages = await Promise.all(
-        Array.from({ length: tpl.pages }, (_, i) => renderReportPage(flight, tpl, fields, i)),
+        Array.from({ length: tpl.pages }, (_, i) => {
+          const pk = pageKey(flight, tpl, fields, i);
+          const hit = pk && pdfPageCache.get(pk);
+          if (hit) return hit;
+          return renderReportPage(flight, tpl, fields, i).then((pg) => {
+            if (pk) {
+              pdfPageCache.set(pk, pg);
+              while (pdfPageCache.size > 12) pdfPageCache.delete(pdfPageCache.keys().next().value);
+            }
+            return pg;
+          });
+        }),
       );
       const out = {
         key,
@@ -1880,7 +1901,7 @@
     return promise;
   }
   const whenIdle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 0));
-  function schedulePrerender(delay = 2500) {
+  function schedulePrerender(delay = 1000) {
     clearTimeout(prerenderTimer);
     prerenderTimer = setTimeout(() => whenIdle(() => {
       if (!document.body.classList.contains("mobile-form-open") || input || document.hidden) return;
@@ -1894,6 +1915,11 @@
     }), delay);
   }
   function shareBlob(blob, name) {
+    // Bản web: đưa thẳng file cho bảng chia sẻ (không đổi qua base64) → nhanh hơn, ít bị Safari đòi chạm lại.
+    if (typeof window.CXRAndroid?.shareBlob === "function") {
+      window.CXRAndroid.shareBlob(name, "application/pdf", blob);
+      return Promise.resolve();
+    }
     return new Promise((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => {
