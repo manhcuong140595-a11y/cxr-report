@@ -18,8 +18,9 @@
 
 - `CXR_Mobile_Offline_0.46_dueto.apk` = `0.46_trencham` + 42.3 DEP Delay "due to"/Remarks: chữ gõ tay bắt đầu ngay sau nhãn, chân chữ chạm mép trên hàng chấm (khoảng cách 0); riêng N/A ở 2 hàng này giữ chỗ cũ (`NA_OLD_SPOT`).
 - `CXR_Mobile_Offline_0.46_remarks.apk` = `0.46_dueto` + mở rộng cho Remarks, Others, Special information (42.1 & 42.3): chữ gõ tay sát nhãn, chạm hàng chấm (`TYPED_SPOT`), ô Special info kéo tới sát nhãn kế tiếp; **không tự co cỡ chữ** ở các ô này; N/A giữ chỗ cũ (`NA_OLD_SPOT`). Quy tắc: KHÔNG tự ý đổi cỡ chữ.
-- APK mới nhất: `CXR_Mobile_Offline_0.46_dueto421.apk` = `0.46_remarks` + 42.1 DEP Delay "due to" (sát nhãn, chạm hàng chấm; N/A giữ chỗ cũ).
-- **Web (`main`) = APK `0.46_dueto421`** (đẩy 2026-12-02, cache `cxr-dueto421-1202d`).
+- `CXR_Mobile_Offline_0.46_dueto421.apk` = `0.46_remarks` + 42.1 DEP Delay "due to" (sát nhãn, chạm hàng chấm; N/A giữ chỗ cũ).
+- APK mới nhất: `CXR_Mobile_Offline_0.46_arrdelay.apk` = `0.46_dueto421` + ARR Delay (42.1 & 42.3): số phút tự tính = giờ Start dòng 5 (A/C chocked) − STA (qua nửa đêm OK, sớm/đúng giờ = 0), tự tick No (sớm/đúng giờ) / Yes (trễ); người dùng tự nhập/tick/N/A thì giữ; số phút sát chữ "Delay", chạm hàng chấm; N/A giữ chỗ cũ.
+- **Web (`main`) = APK `0.46_arrdelay`** (đẩy 2026-12-02, cache `cxr-arrdelay1202e`).
 
 ## Ghi chú kỹ thuật
 - `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.
