@@ -20,8 +20,9 @@
 - `CXR_Mobile_Offline_0.46_remarks.apk` = `0.46_dueto` + mở rộng cho Remarks, Others, Special information (42.1 & 42.3): chữ gõ tay sát nhãn, chạm hàng chấm (`TYPED_SPOT`), ô Special info kéo tới sát nhãn kế tiếp; **không tự co cỡ chữ** ở các ô này; N/A giữ chỗ cũ (`NA_OLD_SPOT`). Quy tắc: KHÔNG tự ý đổi cỡ chữ.
 - `CXR_Mobile_Offline_0.46_dueto421.apk` = `0.46_remarks` + 42.1 DEP Delay "due to" (sát nhãn, chạm hàng chấm; N/A giữ chỗ cũ).
 - `CXR_Mobile_Offline_0.46_arrdelay.apk` = `0.46_dueto421` + ARR Delay (42.1 & 42.3): số phút tự tính = giờ Start dòng 5 (A/C chocked) − STA (qua nửa đêm OK, sớm/đúng giờ = 0), tự tick No (sớm/đúng giờ) / Yes (trễ); người dùng tự nhập/tick/N/A thì giữ; số phút sát chữ "Delay", chạm hàng chấm; N/A giữ chỗ cũ.
-- APK mới nhất: `CXR_Mobile_Offline_0.46_pdfnhanh.apk` = `0.46_arrdelay` + đổi chỗ nút N/A (trước) và nút thu màn hình (sau); xuất PDF nhanh hơn (cache từng trang `pdfPageCache`, tạo sẵn sau 1 giây; web chia sẻ thẳng Blob qua `CXRAndroid.shareBlob` trong `web.js`); sửa lỗi PDF thiếu ARR Delay tự tính (logic chuyển vào `initialFormValue`).
-- **Web (`main`) = APK `0.46_pdfnhanh`** (đẩy 2026-12-02, cache `cxr-pdfnhanh1202f`).
+- `CXR_Mobile_Offline_0.46_pdfnhanh.apk` = `0.46_arrdelay` + đổi chỗ nút N/A (trước) và nút thu màn hình (sau); xuất PDF nhanh hơn (cache từng trang `pdfPageCache`, tạo sẵn sau 1 giây; web chia sẻ thẳng Blob qua `CXRAndroid.shareBlob` trong `web.js`); sửa lỗi PDF thiếu ARR Delay tự tính (logic chuyển vào `initialFormValue`).
+- APK mới nhất: `CXR_Mobile_Offline_0.46_maytinh.apk` = `0.46_pdfnhanh` + máy tính bỏ túi (nút giữa BBBT và N/A; bảng nổi 164px, mặc định góc trái dưới, kéo bằng tay cầm; + − × ÷ %, tính an toàn không eval; nút "Điền vào: <ô>" theo ô vừa chạm). Đổi cả `mobile.js` và `mobile.css`.
+- **Web (`main`) = APK `0.46_maytinh`** (đẩy 2026-12-02, cache `cxr-maytinh1202g`).
 
 ## Ghi chú kỹ thuật
 - `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.
