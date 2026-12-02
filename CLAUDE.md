@@ -4,6 +4,8 @@
 - **Mặc định: mỗi lần cập nhật chỉ tạo APK Android.** KHÔNG sửa/đẩy bản web.
 - **Chỉ cập nhật web** (commit + push lên `main` / GitHub Pages) **khi người dùng nói rõ "đẩy lên web"**.
 - Khi được yêu cầu đẩy web: đưa đúng thay đổi đã có trong APK mới nhất lên web.
+- **42.1 và 42.3 cùng bố cục: mọi thay đổi (vị trí chữ, tự tính, tự tick…) LUÔN áp dụng cho cả hai mẫu nếu mẫu đó có hàng/ô tương ứng.**
+- KHÔNG tự ý đổi cỡ chữ. Gửi ảnh xem trước cho người dùng duyệt trước khi đóng APK.
 
 ## Mốc phiên bản
 - `CXR_Mobile_Offline_0.46_eta.apk`: `CXR_Mobile_Offline_0.46_eta.apk` = APK `0.46_na` (commit `0f28b2a`) + thay đổi ETA/ETD (commit `c095231`).
