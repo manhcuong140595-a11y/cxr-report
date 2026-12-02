@@ -1159,6 +1159,30 @@
     const m = String(t ?? "").trim().match(/^(\d{1,2}):?(\d{2})$/);
     return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
   };
+  // Số phút trễ (có dấu): âm/0 = đến sớm/đúng giờ; null = chưa đủ giờ.
+  function arrDelayRaw(f, tid = templateId) {
+    const pre = DELAY_FORMS[tid];
+    if (pre === undefined || !f) return null;
+    const list = formFields(tid),
+      get = (id) => {
+        const fl = list.find((x) => x.id === pre + id);
+        return fl ? formValue(f, fl) : "";
+      };
+    const chock = toMin(get("h5Start")),
+      sta = toMin(get("sta") || f.sta);
+    if (chock === null || sta === null) return null;
+    let d = chock - sta;
+    if (d < -720) d += 1440;
+    if (d > 720) d -= 1440;
+    return d;
+  }
+  // Phút trễ dùng để tick No/Yes: ưu tiên số người dùng tự nhập; "N/A"/chữ → không tự tick.
+  function arrDelayForTick(f, tid = templateId) {
+    const pre = DELAY_FORMS[tid],
+      own = f?.values?.[tid]?.[pre + "arrDelayMins"];
+    if (own !== undefined && own !== "") return /^\d+$/.test(String(own).trim()) ? +own : null;
+    return arrDelayRaw(f, tid);
+  }
   function arrDelayAuto(f, tid = templateId) {
     const pre = DELAY_FORMS[tid];
     if (pre === undefined || !f) return "";
@@ -1181,6 +1205,11 @@
     const pre = DELAY_FORMS[templateId];
     if (pre !== undefined && field?.id === pre + "arrDelayMins" && f?.values?.[templateId]?.[field.id] === undefined && (v === "" || v == null))
       return arrDelayAuto(f);
+    // Tự tick ARR Delay: đến sớm/đúng giờ → No, trễ → Yes (chỉ khi người dùng chưa tự tick ô đó).
+    if (pre !== undefined && (field?.id === pre + "arrDelayNo" || field?.id === pre + "arrDelayYes") && f?.values?.[templateId]?.[field.id] === undefined) {
+      const d = arrDelayForTick(f);
+      if (d !== null) return field.id.endsWith("Yes") ? d > 0 : d <= 0;
+    }
     return v;
   };
   // Sửa giờ chocked / STA → cập nhật ngay ô ARR Delay trên giấy.
@@ -1189,17 +1218,27 @@
     if (pre === undefined) return;
     const fl = formFields().find((x) => x.id === pre + "arrDelayMins"),
       el = fl && document.querySelector(`[data-field="${fl.id}"]`);
-    if (!el || el.contains(document.activeElement)) return;
+    if (!el) return;
+    if (el.contains(document.activeElement)) return void setTimeout(refreshArrDelay, 300);
     const val = formValue(active(), fl);
     el.querySelector(".field-value").innerHTML = renderWritingText(fl, val);
     el.classList.toggle("blank", !val);
     const inp = el.querySelector(".paper-input");
     if (inp) inp.value = val;
+    for (const id of ["arrDelayNo", "arrDelayYes"]) {
+      const cf = formFields().find((x) => x.id === pre + id),
+        ce = cf && document.querySelector(`[data-field="${cf.id}"]`);
+      if (!ce) continue;
+      const cv = !!formValue(active(), cf);
+      ce.querySelector(".field-value").innerHTML = renderCheckMark(cf, cv);
+      ce.setAttribute("aria-checked", String(cv));
+      ce.classList.toggle("blank", !cv);
+    }
   }
   const delayQueueCommit = queueInlineCommit;
   queueInlineCommit = function (field, value, ctx) {
     const r = delayQueueCommit.apply(this, arguments);
-    if (/^(?:f421_)?(?:h5Start|sta)$/.test(field?.id || "")) Promise.resolve(r).finally(() => setTimeout(refreshArrDelay, 0));
+    if (/^(?:f421_)?(?:h5Start|sta|arrDelayMins)$/.test(field?.id || "")) Promise.resolve(r).finally(() => setTimeout(refreshArrDelay, 0));
     return r;
   };
   initialFormValue = function (f, field) {
