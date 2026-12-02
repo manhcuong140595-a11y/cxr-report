@@ -15,8 +15,9 @@
 - `CXR_Mobile_Offline_0.46_trencham.apk` = `0.46_deprmk` + chữ ngồi ngay trên hàng chấm (nâng 1px, KHÔNG nâng cao/thu nhỏ chữ — người dùng muốn chữ sát hàng chấm); ô đang gõ khớp vị trí chữ đã điền theo font thật. (Bản `daychu` nâng 5px đã bị huỷ.)
 
 - `CXR_Mobile_Offline_0.46_dueto.apk` = `0.46_trencham` + 42.3 DEP Delay "due to"/Remarks: chữ gõ tay bắt đầu ngay sau nhãn, chân chữ chạm mép trên hàng chấm (khoảng cách 0); riêng N/A ở 2 hàng này giữ chỗ cũ (`NA_OLD_SPOT`).
-- APK mới nhất: `CXR_Mobile_Offline_0.46_remarks.apk` = `0.46_dueto` + mở rộng cho Remarks, Others, Special information (42.1 & 42.3): chữ gõ tay sát nhãn, chạm hàng chấm (`TYPED_SPOT`), ô Special info kéo tới sát nhãn kế tiếp; **không tự co cỡ chữ** ở các ô này; N/A giữ chỗ cũ (`NA_OLD_SPOT`). Quy tắc: KHÔNG tự ý đổi cỡ chữ.
-- **Web (`main`) = APK `0.46_remarks`** (đẩy 2026-12-02, cache `cxr-remarks1202c`).
+- `CXR_Mobile_Offline_0.46_remarks.apk` = `0.46_dueto` + mở rộng cho Remarks, Others, Special information (42.1 & 42.3): chữ gõ tay sát nhãn, chạm hàng chấm (`TYPED_SPOT`), ô Special info kéo tới sát nhãn kế tiếp; **không tự co cỡ chữ** ở các ô này; N/A giữ chỗ cũ (`NA_OLD_SPOT`). Quy tắc: KHÔNG tự ý đổi cỡ chữ.
+- APK mới nhất: `CXR_Mobile_Offline_0.46_dueto421.apk` = `0.46_remarks` + 42.1 DEP Delay "due to" (sát nhãn, chạm hàng chấm; N/A giữ chỗ cũ).
+- **Web (`main`) = APK `0.46_dueto421`** (đẩy 2026-12-02, cache `cxr-dueto421-1202d`).
 
 ## Ghi chú kỹ thuật
 - `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.
