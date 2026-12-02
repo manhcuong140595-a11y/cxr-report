@@ -1184,21 +1184,62 @@
     return oldInitial(f, field);
   };
 
+  // ---------- Ô đang gõ: chữ đúng ngang chữ đã điền (theo font thật của máy) ----------
+  // CSS đặt ô nhập theo giả định "đường chân chữ cách đỉnh 0.9em"; font thật mỗi máy khác nhau (iOS Times, Android Noto Serif…)
+  // nên chữ lúc gõ bị tụt xuống đè dòng chấm. Đo ascent/descent thật rồi dịch ô nhập cho khớp.
+  const inkMetrics = {};
+  function fontMetrics(font) {
+    if (inkMetrics[font]) return inkMetrics[font];
+    try {
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = font;
+      const m = ctx.measureText("ẠJỴQgÁ");
+      if (!m.fontBoundingBoxAscent) return null;
+      const size = parseFloat(ctx.font) || 100;
+      return (inkMetrics[font] = { a: m.fontBoundingBoxAscent / size, d: m.fontBoundingBoxDescent / size });
+    } catch {
+      return null;
+    }
+  }
+  function alignTypingBaseline() {
+    document.querySelectorAll(".inline-field .paper-input").forEach((i) => {
+      const cs = getComputedStyle(i),
+        fs = parseFloat(cs.fontSize);
+      if (!fs) return;
+      const m = fontMetrics(`${cs.fontWeight} 100px ${cs.fontFamily}`);
+      if (!m) return;
+      const lh = cs.lineHeight === "normal" ? (m.a + m.d) * fs : parseFloat(cs.lineHeight);
+      if (i.tagName === "TEXTAREA" && !i.closest("[data-field]")?.style.getPropertyValue("--input-line-height").includes("cqw")) return;
+      const shiftEm = 0.9 - ((lh / fs - (m.a + m.d)) / 2 + m.a);
+      i.style.transform = Math.abs(shiftEm) > 0.005 ? `translateY(${shiftEm.toFixed(3)}em)` : "";
+    });
+  }
+  const rawDrawFields = drawFields;
+  drawFields = function (...a) {
+    const r = rawDrawFields.apply(this, a);
+    try {
+      alignTypingBaseline();
+    } catch {}
+    return r;
+  };
+
   // Họ tên dưới chữ ký: chữ to hơn một chút cho dễ đọc (formFields() ép mọi ô chữ về cỡ 12.8).
   const NAME_FONT = { f551_engineerName: 15, f551_loadingStaffName: 15 };
-  // Chữ viết trên dòng chấm/gạch dưới: nâng lên ~3px (ảnh gốc) để nét "/" và chân chữ không chạm/lem vào dòng chấm.
+  // Chữ viết trên dòng chấm/gạch dưới: nâng lên ~5px (ảnh gốc) để đáy chữ (kể cả dấu nặng, dấu phẩy) nằm trên dòng chấm.
   // Ô giờ (canh giữa ô) cùng hàng với ô chữ khác: dùng chung baseline để cả hàng thẳng hàng.
+  const QTY_SMALL = /^f208_(nylon|waterproof|strap|lining)Qty$/;
   const PAX_SMALL = /^(?:f421_)?b[123](ADL|CHD|INF)$/; // ô ADL/CHD/INF rất thấp: chữ nhỏ hơn để không chạm kẻ trên
   function alignWriting(list) {
     for (const x of list) {
       if (PAX_SMALL.test(x.id)) x.font = 10.5;
+      if (QTY_SMALL.test(x.id)) x.font = 9.5; // 208 Tổng vật liệu phụ: các dòng chấm chỉ cách 25px → chữ nhỏ để vừa giữa 2 dòng
       // Ô "nhiều dòng" nhưng thực tế chỉ cao 1 dòng → nhập như ô 1 dòng (khung xanh vừa dòng, không phình 3 dòng khi bấm)
       const fpx = ((x.font || 12.8) / 794) * (x.refWidth || 1241);
       if (x.multiline && !x.lineStep && x.type !== "signature" && (x.h / 100) * (x.refHeight || 1755) < fpx * 1.8) x.multiline = false;
       if (x.baselineSource !== "printed-line" || x.baseline === undefined) continue;
       const W = x.refWidth || 1241,
         H = x.refHeight || 1755;
-      x.baseline -= ((3 * W) / 1241 / H) * 100;
+      x.baseline -= (((PAX_SMALL.test(x.id) ? 2 : 5) * W) / 1241 / H) * 100; // 5px: cả dấu nặng (Ạ, Ỵ), dấu phẩy, đuôi Q nằm trên chấm; ô ADL/CHD/INF chỉ số, ô thấp → 2px
     }
     const rowMates = list.filter((x) => x.baseline !== undefined && x.baselineSource === "field-box" && /^(text|number)$/.test(x.type)); // ô bảng cùng hàng
     for (const t of list) {
