@@ -1152,6 +1152,56 @@
     if ((v === "" || v == null) && SYNC_KEYS.test(field.id)) return initialFormValue(f, field);
     return v;
   };
+  // ---------- 42.1 / 42.3: ARR Delay (mins) tự tính = giờ A/C chocked (dòng 5, Start) − STA ----------
+  // Chỉ tự điền khi người dùng chưa tự nhập/N/A ô này. Sớm hoặc đúng giờ → 0. Qua nửa đêm vẫn tính đúng.
+  const DELAY_FORMS = { "fsags42.1": "f421_", "fsags42.3": "" };
+  const toMin = (t) => {
+    const m = String(t ?? "").trim().match(/^(\d{1,2}):?(\d{2})$/);
+    return m && +m[1] < 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null;
+  };
+  function arrDelayAuto(f, tid = templateId) {
+    const pre = DELAY_FORMS[tid];
+    if (pre === undefined || !f) return "";
+    const list = formFields(tid),
+      get = (id) => {
+        const fl = list.find((x) => x.id === pre + id);
+        return fl ? formValue(f, fl) : "";
+      };
+    const chock = toMin(get("h5Start")),
+      sta = toMin(get("sta") || f.sta);
+    if (chock === null || sta === null) return "";
+    let d = chock - sta;
+    if (d < -720) d += 1440; // chocked sau nửa đêm
+    if (d > 720) d -= 1440; // STA sau nửa đêm, đến sớm
+    return String(Math.max(0, d));
+  }
+  const delayFormValue = formValue;
+  formValue = function (f, field) {
+    const v = delayFormValue(f, field);
+    const pre = DELAY_FORMS[templateId];
+    if (pre !== undefined && field?.id === pre + "arrDelayMins" && f?.values?.[templateId]?.[field.id] === undefined && (v === "" || v == null))
+      return arrDelayAuto(f);
+    return v;
+  };
+  // Sửa giờ chocked / STA → cập nhật ngay ô ARR Delay trên giấy.
+  function refreshArrDelay() {
+    const pre = DELAY_FORMS[templateId];
+    if (pre === undefined) return;
+    const fl = formFields().find((x) => x.id === pre + "arrDelayMins"),
+      el = fl && document.querySelector(`[data-field="${fl.id}"]`);
+    if (!el || el.contains(document.activeElement)) return;
+    const val = formValue(active(), fl);
+    el.querySelector(".field-value").innerHTML = renderWritingText(fl, val);
+    el.classList.toggle("blank", !val);
+    const inp = el.querySelector(".paper-input");
+    if (inp) inp.value = val;
+  }
+  const delayQueueCommit = queueInlineCommit;
+  queueInlineCommit = function (field, value, ctx) {
+    const r = delayQueueCommit.apply(this, arguments);
+    if (/^(?:f421_)?(?:h5Start|sta)$/.test(field?.id || "")) Promise.resolve(r).finally(() => setTimeout(refreshArrDelay, 0));
+    return r;
+  };
   initialFormValue = function (f, field) {
     const k = field.id.replace(/^(f421_|f551_|f09_|f208_)/, "");
     if (k === "fltBefore") return splitFlight(f.flight)[0];
