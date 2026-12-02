@@ -7,6 +7,7 @@
   // ---------- Icons (Material Symbols, Apache 2.0) ----------
   const P = {
     home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+    calc: "M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5.97 4.06L14.09 6l1.41 1.41L16.91 6l1.06 1.06-1.41 1.41 1.41 1.41-1.06 1.06-1.41-1.4-1.41 1.41-1.06-1.06 1.41-1.41-1.41-1.42zm-6.78.66h5v1.5h-5V7.72zM11.5 16h-2v2H8v-2H6v-1.5h2v-2h1.5v2h2V16zm6.5 1.25h-5v-1.5h5v1.5zm0-2.5h-5v-1.5h5v1.5z",
     flight:
       "M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z",
     settings:
@@ -1672,6 +1673,16 @@
         bb.after(qb);
       }
     }
+    // Nút máy tính bỏ túi: nằm giữa nút BBBT và nút N/A.
+    const cb = document.createElement("button");
+    cb.type = "button";
+    cb.className = "calc-btn";
+    cb.innerHTML = icon("calc");
+    cb.title = "Máy tính";
+    cb.setAttribute("aria-label", "Mở máy tính bỏ túi");
+    cb.addEventListener("pointerdown", (e) => e.preventDefault()); // giữ ô đang nhập để điền kết quả vào
+    cb.onclick = () => openCalc(document.activeElement?.closest?.(".inline-field .paper-input") ? document.activeElement : null);
+    tools.insertBefore(cb, zoom);
     // Ô chọn mẫu: luôn ghi gọn (vd "42.3") để APK và web hiển thị như nhau trên mọi máy.
     // BBBT đã có nút riêng → bỏ khỏi ô chọn; khi đang mở BBBT, ô chọn vẫn hiện mẫu đang dùng trước đó.
     if (sel) {
@@ -1836,6 +1847,76 @@
     // Sửa số liệu sau khi hoàn tất sẽ đưa mẫu về bản nháp → cập nhật nhãn nút.
     const st = $("formSaveState");
     if (st) new MutationObserver(refreshCompleteButton).observe(st, { childList: true, characterData: true, subtree: true, attributes: true });
+  }
+
+  // ---------- Máy tính bỏ túi: + − × ÷ % (tính an toàn, không dùng eval) ----------
+  function calcEval(expr) {
+    const t = String(expr).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/,/g, ".");
+    const tok = t.match(/\d*\.?\d+%?|[-+*/()]/g) || [];
+    let i = 0;
+    const num = () => {
+      const x = tok[i++];
+      if (x === "(") { const v = add(); i++; return v; }
+      if (x === "-") return -num();
+      if (x === "+") return num();
+      if (x === undefined || !/\d/.test(x)) throw Error("Phép tính chưa đúng");
+      return x.endsWith("%") ? parseFloat(x) / 100 : parseFloat(x);
+    };
+    const mul = () => { let v = num(); while (tok[i] === "*" || tok[i] === "/") { const o = tok[i++], r = num(); v = o === "*" ? v * r : v / r; } return v; };
+    const add = () => { let v = mul(); while (tok[i] === "+" || tok[i] === "-") { const o = tok[i++], r = mul(); v = o === "+" ? v + r : v - r; } return v; };
+    const v = add();
+    if (i < tok.length || !Number.isFinite(v)) throw Error(Number.isFinite(v) ? "Phép tính chưa đúng" : "Không chia được cho 0");
+    return Math.round(v * 1e6) / 1e6;
+  }
+  function openCalc(target) {
+    let d = document.getElementById("calcSheet");
+    if (!d) {
+      d = document.createElement("dialog");
+      d.id = "calcSheet";
+      d.className = "m3-sheet calc-sheet";
+      document.body.appendChild(d);
+    }
+    const label = target ? formFields().find((x) => x.id === target.closest("[data-field]")?.dataset.field)?.label || "ô đang chọn" : "";
+    const keys = ["C", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "="];
+    d.innerHTML = `<div class="sheet-handle"></div><div class="calc-head"><h2>Máy tính</h2><button type="button" class="text-btn" data-calc="close">Đóng</button></div>
+      <div class="calc-screen"><div class="calc-expr" aria-live="polite"></div><div class="calc-result"></div></div>
+      <div class="calc-keys">${keys.map((k) => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? "op" : /[C⌫%]/.test(k) ? "fn" : ""}${k === "0" ? " zero" : ""}">${k}</button>`).join("")}</div>
+      ${target ? `<button type="button" class="calc-fill" data-calc="fill">Điền kết quả vào ô: <b></b></button>` : ""}`;
+    if (target) d.querySelector(".calc-fill b").textContent = label;
+    const exprEl = d.querySelector(".calc-expr"),
+      resEl = d.querySelector(".calc-result");
+    let expr = "", last = "";
+    const show = () => {
+      exprEl.textContent = expr || "0";
+      try { last = expr ? String(calcEval(expr)) : ""; resEl.textContent = last ? "= " + last : ""; resEl.classList.remove("err"); }
+      catch { last = ""; resEl.textContent = ""; }
+    };
+    const press = (k) => {
+      if (k === "C") expr = "";
+      else if (k === "⌫") expr = expr.slice(0, -1);
+      else if (k === "=") {
+        try { expr = expr ? String(calcEval(expr)) : ""; }
+        catch (e) { resEl.textContent = e.message; resEl.classList.add("err"); return; }
+      } else if (/[÷×−+]/.test(k)) expr = expr.replace(/[÷×−+]$/, "") + (expr || k === "−" ? k : "");
+      else expr += k;
+      show();
+    };
+    d.onclick = (e) => {
+      const k = e.target.closest("[data-k]")?.dataset.k,
+        act = e.target.closest("[data-calc]")?.dataset.calc;
+      if (k) return press(k);
+      if (e.target === d || act === "close") return d.close();
+      if (act === "fill" && target) {
+        let v = expr;
+        try { v = expr ? String(calcEval(expr)) : ""; } catch { return; }
+        d.close();
+        target.value = v;
+        target.dispatchEvent(new Event("input", { bubbles: true }));
+        target.focus({ preventScroll: true });
+      }
+    };
+    show();
+    d.showModal();
   }
 
   // ---------- Xuất PDF nhanh hơn ----------
