@@ -1681,7 +1681,11 @@
     cb.title = "Máy tính";
     cb.setAttribute("aria-label", "Mở máy tính bỏ túi");
     cb.addEventListener("pointerdown", (e) => e.preventDefault()); // giữ ô đang nhập để điền kết quả vào
-    cb.onclick = () => openCalc(document.activeElement?.closest?.(".inline-field .paper-input") ? document.activeElement : null);
+    cb.onclick = () => {
+      const t = document.activeElement?.closest?.(".inline-field .paper-input") ? document.activeElement : null;
+      t?.blur(); // cất bàn phím điện thoại để thấy biểu mẫu
+      openCalc(t);
+    };
     tools.insertBefore(cb, zoom);
     // Ô chọn mẫu: luôn ghi gọn (vd "42.3") để APK và web hiển thị như nhau trên mọi máy.
     // BBBT đã có nút riêng → bỏ khỏi ô chọn; khi đang mở BBBT, ô chọn vẫn hiện mẫu đang dùng trước đó.
@@ -1868,28 +1872,44 @@
     if (i < tok.length || !Number.isFinite(v)) throw Error(Number.isFinite(v) ? "Phép tính chưa đúng" : "Không chia được cho 0");
     return Math.round(v * 1e6) / 1e6;
   }
+  // Bảng máy tính thu gọn, nổi ở góc (không che mờ biểu mẫu) → vừa nhìn số trên giấy vừa bấm. Kéo thanh trên để dời chỗ.
+  let calcTarget = null; // ô trên giấy sẽ nhận kết quả (ô vừa chạm gần nhất)
+  document.addEventListener("focusin", (e) => {
+    if (e.target?.matches?.(".inline-field .paper-input")) {
+      calcTarget = e.target;
+      updateCalcFill();
+    }
+  });
+  function updateCalcFill() {
+    const d = document.getElementById("calcSheet"),
+      btn = d?.querySelector(".calc-fill");
+    if (!btn) return;
+    const ok = calcTarget?.isConnected;
+    btn.hidden = !ok;
+    if (ok) btn.querySelector("b").textContent = formFields().find((x) => x.id === calcTarget.closest("[data-field]")?.dataset.field)?.label || "ô đang chọn";
+  }
   function openCalc(target) {
+    if (target) calcTarget = target;
     let d = document.getElementById("calcSheet");
+    if (d?.open) return d.close();
     if (!d) {
       d = document.createElement("dialog");
       d.id = "calcSheet";
-      d.className = "m3-sheet calc-sheet";
+      d.className = "calc-mini";
       document.body.appendChild(d);
     }
-    const label = target ? formFields().find((x) => x.id === target.closest("[data-field]")?.dataset.field)?.label || "ô đang chọn" : "";
     const keys = ["C", "⌫", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "="];
-    d.innerHTML = `<div class="sheet-handle"></div><div class="calc-head"><h2>Máy tính</h2><button type="button" class="text-btn" data-calc="close">Đóng</button></div>
-      <div class="calc-screen"><div class="calc-expr" aria-live="polite"></div><div class="calc-result"></div></div>
+    d.innerHTML = `<div class="calc-bar" title="Kéo để dời máy tính"><div class="calc-screen"><div class="calc-expr" aria-live="polite"></div><div class="calc-result"></div></div><button type="button" class="calc-x" data-calc="close" aria-label="Đóng máy tính">✕</button></div>
       <div class="calc-keys">${keys.map((k) => `<button type="button" data-k="${k}" class="${/[÷×−+=]/.test(k) ? "op" : /[C⌫%]/.test(k) ? "fn" : ""}${k === "0" ? " zero" : ""}">${k}</button>`).join("")}</div>
-      ${target ? `<button type="button" class="calc-fill" data-calc="fill">Điền kết quả vào ô: <b></b></button>` : ""}`;
-    if (target) d.querySelector(".calc-fill b").textContent = label;
+      <button type="button" class="calc-fill" data-calc="fill" hidden>Điền vào: <b></b></button>`;
     const exprEl = d.querySelector(".calc-expr"),
       resEl = d.querySelector(".calc-result");
-    let expr = "", last = "";
+    let expr = "";
     const show = () => {
       exprEl.textContent = expr || "0";
-      try { last = expr ? String(calcEval(expr)) : ""; resEl.textContent = last ? "= " + last : ""; resEl.classList.remove("err"); }
-      catch { last = ""; resEl.textContent = ""; }
+      resEl.classList.remove("err");
+      try { const v = expr ? String(calcEval(expr)) : ""; resEl.textContent = v && v !== expr ? "= " + v : ""; }
+      catch { resEl.textContent = ""; }
     };
     const press = (k) => {
       if (k === "C") expr = "";
@@ -1901,22 +1921,42 @@
       else expr += k;
       show();
     };
+    // Bấm phím máy tính không làm mất ô đang chọn / không bật bàn phím điện thoại.
+    d.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
     d.onclick = (e) => {
       const k = e.target.closest("[data-k]")?.dataset.k,
         act = e.target.closest("[data-calc]")?.dataset.calc;
       if (k) return press(k);
-      if (e.target === d || act === "close") return d.close();
-      if (act === "fill" && target) {
-        let v = expr;
+      if (act === "close") return d.close();
+      if (act === "fill" && calcTarget?.isConnected) {
+        let v;
         try { v = expr ? String(calcEval(expr)) : ""; } catch { return; }
-        d.close();
-        target.value = v;
-        target.dispatchEvent(new Event("input", { bubbles: true }));
-        target.focus({ preventScroll: true });
+        const t = calcTarget;
+        t.value = v;
+        t.dispatchEvent(new Event("input", { bubbles: true }));
+        t.blur(); // lưu ngay, không bật bàn phím
       }
     };
+    // Kéo thanh trên để dời chỗ (nhớ vị trí trong lúc mở app).
+    const bar = d.querySelector(".calc-bar");
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      const r = d.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      bar.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        const x = Math.min(Math.max(4, ev.clientX - dx), innerWidth - r.width - 4),
+          y = Math.min(Math.max(4, ev.clientY - dy), innerHeight - r.height - 4);
+        Object.assign(d.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+        openCalc.pos = { left: x, top: y };
+      };
+      const up = () => { bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); };
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", up);
+    });
+    if (openCalc.pos) Object.assign(d.style, { left: openCalc.pos.left + "px", top: openCalc.pos.top + "px", right: "auto", bottom: "auto" });
     show();
-    d.showModal();
+    d.show(); // không chặn biểu mẫu phía sau
+    updateCalcFill();
   }
 
   // ---------- Xuất PDF nhanh hơn ----------

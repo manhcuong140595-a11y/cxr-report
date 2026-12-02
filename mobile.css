@@ -1799,16 +1799,18 @@ body[data-theme] .mobile-form-open .tools .calc-btn,
 .mobile-form-open .tools .calc-btn .m3-icon { width: 22px; height: 22px; }
 .calc-btn { display: none; }
 .mobile-form-open .calc-btn { display: flex; }
-#calcSheet { max-width: 480px; margin: auto auto 0; }
-#calcSheet .calc-head { display: flex; align-items: center; justify-content: space-between; }
-#calcSheet .calc-head h2 { margin: 0; }
-#calcSheet .calc-screen { background: var(--md-surface-container); border-radius: 16px; padding: 12px 16px; margin: 12px 0; text-align: right; min-height: 76px; }
-#calcSheet .calc-expr { font-size: 30px; font-weight: 600; color: var(--md-on-surface); word-break: break-all; font-variant-numeric: tabular-nums; }
-#calcSheet .calc-result { font-size: 20px; color: var(--md-on-surface-variant); min-height: 26px; }
+/* Bảng máy tính thu gọn, nổi, không che mờ biểu mẫu */
+body[data-theme] #calcSheet.calc-mini,
+#calcSheet.calc-mini { position: fixed; inset: auto 8px calc(env(safe-area-inset-bottom) + 92px) auto; margin: 0; width: 196px; max-width: calc(100vw - 16px); padding: 6px; border: 0; border-radius: 16px; background: var(--md-surface, #fff); color: var(--md-on-surface); box-shadow: 0 6px 24px rgba(0,0,0,.28); z-index: 9999; max-height: none; animation: none; }
+#calcSheet .calc-bar { display: flex; align-items: stretch; gap: 4px; margin-bottom: 6px; cursor: grab; touch-action: none; }
+#calcSheet .calc-screen { flex: 1; min-width: 0; background: var(--md-surface-container); border-radius: 10px; padding: 4px 8px; text-align: right; }
+#calcSheet .calc-expr { font-size: 18px; font-weight: 700; line-height: 1.2; color: var(--md-on-surface); word-break: break-all; font-variant-numeric: tabular-nums; }
+#calcSheet .calc-result { font-size: 13px; line-height: 1.2; min-height: 16px; color: var(--md-on-surface-variant); }
 #calcSheet .calc-result.err { color: #b3261e; }
-#calcSheet .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+body[data-theme] #calcSheet .calc-x, #calcSheet .calc-x { width: 28px !important; min-height: 0 !important; height: auto !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--md-on-surface-variant) !important; font-size: 16px !important; }
+#calcSheet .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 body[data-theme] #calcSheet .calc-keys button,
-#calcSheet .calc-keys button { height: 56px !important; min-height: 56px !important; padding: 0 !important; border: 0 !important; border-radius: 16px !important; font-size: 24px !important; font-weight: 600 !important; line-height: 1 !important; text-transform: none !important; letter-spacing: 0 !important; background: var(--md-surface-container-high, #e6ebf3) !important; color: var(--md-on-surface) !important; }
+#calcSheet .calc-keys button { height: 36px !important; min-height: 36px !important; padding: 0 !important; border: 0 !important; border-radius: 10px !important; font-size: 17px !important; font-weight: 600 !important; line-height: 1 !important; text-transform: none !important; letter-spacing: 0 !important; background: var(--md-surface-container-high, #e6ebf3) !important; color: var(--md-on-surface) !important; }
 body[data-theme] #calcSheet .calc-keys button.fn,
 #calcSheet .calc-keys button.fn { background: var(--md-secondary-container, #dce2f9) !important; color: var(--md-on-secondary-container, #141b2c) !important; }
 body[data-theme] #calcSheet .calc-keys button.op,
@@ -1817,5 +1819,5 @@ body[data-theme] #calcSheet .calc-keys button[data-k="="],
 #calcSheet .calc-keys button[data-k="="] { background: var(--md-primary, #1a5fd0) !important; color: var(--md-on-primary, #fff) !important; }
 #calcSheet .calc-keys button.zero { grid-column: span 2; }
 body[data-theme] #calcSheet .calc-fill,
-#calcSheet .calc-fill { width: 100%; margin-top: 12px; height: 52px !important; border: 0 !important; border-radius: 999px !important; background: var(--md-primary, #1a5fd0) !important; color: var(--md-on-primary, #fff) !important; font-size: 16px !important; font-weight: 600 !important; text-transform: none !important; }
-#calcSheet .calc-fill b { color: inherit; }
+#calcSheet .calc-fill { width: 100%; margin-top: 4px; height: 32px !important; min-height: 32px !important; padding: 0 6px !important; border: 0 !important; border-radius: 999px !important; background: var(--md-primary, #1a5fd0) !important; color: var(--md-on-primary, #fff) !important; font-size: 13px !important; font-weight: 600 !important; text-transform: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#calcSheet .calc-fill[hidden] { display: none !important; }
