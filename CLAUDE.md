@@ -8,8 +8,9 @@
 ## Mốc phiên bản
 - `CXR_Mobile_Offline_0.46_eta.apk`: `CXR_Mobile_Offline_0.46_eta.apk` = APK `0.46_na` (commit `0f28b2a`) + thay đổi ETA/ETD (commit `c095231`).
 - `CXR_Mobile_Offline_0.46_nafix.apk` = `0.46_eta` + căn N/A/chữ đúng dòng chấm cho cả 8 mẫu (chỉ đổi `mobile.js`).
-- APK mới nhất: `CXR_Mobile_Offline_0.46_noel.apk` = `0.46_nafix` + icon & màn hình chờ Giáng sinh/Tết (thay file trong `res/`, nguồn lưu ở `apk-res/`).
+- `CXR_Mobile_Offline_0.46_noel.apk` = `0.46_nafix` + icon & màn hình chờ Giáng sinh/Tết (thay file trong `res/`, nguồn lưu ở `apk-res/`).
 - **Web (`main`) = APK `0.46_noel`** (đẩy 2026-12-02, cache `cxr-noel1202a`): có N/A thẳng hàng + icon/màn hình chờ Noel (`icons/*`, `splash.jpg` 720×1560 sinh từ `apk-res/`).
+- APK mới nhất: `CXR_Mobile_Offline_0.46_deprmk.apk` = `0.46_noel` + 42.3 DEP Delay "due to"/Remarks ghi từ đầu dòng; ô "nhiều dòng" chỉ cao 1 dòng nhập như ô 1 dòng (khung xanh vừa dòng). Web CHƯA có (main = `0.46_noel`).
 
 ## Ghi chú kỹ thuật
 - `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.

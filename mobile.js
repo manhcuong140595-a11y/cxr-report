@@ -727,6 +727,8 @@
       route: { align: "left", baselinePx: 128 }, // SECTOR có dấu "/" in sẵn ở giữa → viết từ đầu dòng, không đè lên "/"
     }),
     "fsags42.1": { f421_othersTop: { align: "center" } }, // "Others:" — N/A không dính sát chữ in sẵn
+    // 42.3 DEP Delay "due to" & Remarks: chữ bắt đầu ngay đầu dòng chấm (sau nhãn in sẵn), không canh giữa
+    "fsags42.3": { depDelayReason: { xPx: 600 }, depRemarks: { align: "left" } },
     fsags09: { f09_supA5: { baselinePx: 1273 }, f09_supA5_2: { baselinePx: 1273 } }, // hàng C3 bị tụt xuống đường kẻ
     // "Ưu tiên……": ghi N/A trên phần chấm, sau chữ "Ưu tiên" (không đè lên nhãn in sẵn)
     fsags208: Object.fromEntries([450, 633, 815, 995, 1172].map((dx, i) => [`f208_priority${i + 1}`, { xPx: dx + 2, baselinePx: 377 }])),
@@ -1190,6 +1192,9 @@
   function alignWriting(list) {
     for (const x of list) {
       if (PAX_SMALL.test(x.id)) x.font = 10.5;
+      // Ô "nhiều dòng" nhưng thực tế chỉ cao 1 dòng → nhập như ô 1 dòng (khung xanh vừa dòng, không phình 3 dòng khi bấm)
+      const fpx = ((x.font || 12.8) / 794) * (x.refWidth || 1241);
+      if (x.multiline && !x.lineStep && x.type !== "signature" && (x.h / 100) * (x.refHeight || 1755) < fpx * 1.8) x.multiline = false;
       if (x.baselineSource !== "printed-line" || x.baseline === undefined) continue;
       const W = x.refWidth || 1241,
         H = x.refHeight || 1755;
