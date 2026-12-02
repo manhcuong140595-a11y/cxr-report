@@ -12,8 +12,9 @@
 - Web từng = APK `0.46_noel` (cache `cxr-noel1202a`): có N/A thẳng hàng + icon/màn hình chờ Noel (`icons/*`, `splash.jpg` 720×1560 sinh từ `apk-res/`).
 - `CXR_Mobile_Offline_0.46_deprmk.apk` = `0.46_noel` + 42.3 DEP Delay "due to"/Remarks ghi từ đầu dòng; ô "nhiều dòng" chỉ cao 1 dòng nhập như ô 1 dòng (khung xanh vừa dòng). 
 
-- APK mới nhất: `CXR_Mobile_Offline_0.46_trencham.apk` = `0.46_deprmk` + chữ ngồi ngay trên hàng chấm (nâng 1px, KHÔNG nâng cao/thu nhỏ chữ — người dùng muốn chữ sát hàng chấm); ô đang gõ khớp vị trí chữ đã điền theo font thật. (Bản `daychu` nâng 5px đã bị huỷ.)
+- `CXR_Mobile_Offline_0.46_trencham.apk` = `0.46_deprmk` + chữ ngồi ngay trên hàng chấm (nâng 1px, KHÔNG nâng cao/thu nhỏ chữ — người dùng muốn chữ sát hàng chấm); ô đang gõ khớp vị trí chữ đã điền theo font thật. (Bản `daychu` nâng 5px đã bị huỷ.)
 
+- APK mới nhất: `CXR_Mobile_Offline_0.46_dueto.apk` = `0.46_trencham` + 42.3 DEP Delay "due to"/Remarks: chữ gõ tay bắt đầu ngay sau nhãn, chân chữ chạm mép trên hàng chấm (khoảng cách 0); riêng N/A ở 2 hàng này giữ chỗ cũ (`NA_OLD_SPOT`). Web CHƯA có.
 - **Web (`main`) = APK `0.46_trencham`** (đẩy 2026-12-02, cache `cxr-trencham1202b`).
 
 ## Ghi chú kỹ thuật

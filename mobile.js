@@ -1334,6 +1334,20 @@
     return rawRenderWriting(field, value);
   };
   Object.setPrototypeOf(renderWritingText, rawRenderWriting);
+  // 42.3 DEP Delay "due to" & Remarks: chữ gõ tay sát nhãn + chạm hàng chấm; riêng "N/A" giữ đúng chỗ cũ (bản trencham).
+  // Toạ độ px ảnh gốc của chỗ cũ: [x bắt đầu, chân chữ].
+  const NA_OLD_SPOT = { depDelayReason: [600, 1619], depRemarks: [180, 1646] };
+  const naSpotRender = renderWritingText;
+  renderWritingText = function (field, value) {
+    const spot = templateId === "fsags42.3" && value === "N/A" && NA_OLD_SPOT[field.id];
+    if (!spot) return naSpotRender(field, value);
+    const W = field.refWidth || 1241,
+      H = field.refHeight || 1755,
+      dx = spot[0] - (field.x / 100) * W;
+    const svg = naSpotRender({ ...field, align: "left", baseline: (spot[1] / H) * 100 }, value);
+    return svg.replace(/<tspan x="([\d.]+)"/g, (m, x) => `<tspan x="${(+x + dx).toFixed(2)}"`);
+  };
+  Object.setPrototypeOf(renderWritingText, rawRenderWriting);
   const NA_TYPES = new Set(["text", "number", "time"]);
   // Dòng 23–24 (ô giờ khóa) và Delay ARR (ô tự tính) cũng phải được điền N/A.
   const NA_EXTRA = /^(?:f\d+_)?(h\d+Start|arrDelayMins)$/;
