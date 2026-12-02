@@ -728,7 +728,7 @@
     }),
     "fsags42.1": { f421_othersTop: { align: "center" } }, // "Others:" — N/A không dính sát chữ in sẵn
     // 42.3 DEP Delay "due to" & Remarks: chữ bắt đầu ngay đầu dòng chấm (sau nhãn in sẵn), không canh giữa
-    "fsags42.3": { depDelayReason: { xPx: 598 }, depRemarks: { xPx: 175 } }, // bắt đầu ngay sau "due to" / "Remarks:"
+    "fsags42.3": { depDelayReason: { xPx: 598, baselinePx: 1622 }, depRemarks: { xPx: 175, baselinePx: 1649 } }, // ngay sau "due to" / "Remarks:"; chân chữ chạm mép trên hàng chấm (1622 / 1649)
     fsags09: { f09_supA5: { baselinePx: 1273 }, f09_supA5_2: { baselinePx: 1273 } }, // hàng C3 bị tụt xuống đường kẻ
     // "Ưu tiên……": ghi N/A trên phần chấm, sau chữ "Ưu tiên" (không đè lên nhãn in sẵn)
     fsags208: Object.fromEntries([450, 633, 815, 995, 1172].map((dx, i) => [`f208_priority${i + 1}`, { xPx: dx + 2, baselinePx: 377 }])),
