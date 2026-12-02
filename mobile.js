@@ -727,8 +727,6 @@
       route: { align: "left", baselinePx: 128 }, // SECTOR có dấu "/" in sẵn ở giữa → viết từ đầu dòng, không đè lên "/"
     }),
     "fsags42.1": { f421_othersTop: { align: "center" } }, // "Others:" — N/A không dính sát chữ in sẵn
-    // 42.3 DEP Delay "due to" & Remarks: chữ bắt đầu ngay đầu dòng chấm (sau nhãn in sẵn), không canh giữa
-    "fsags42.3": { depDelayReason: { xPx: 598, baselinePx: 1622 }, depRemarks: { xPx: 175, baselinePx: 1649 } }, // ngay sau "due to" / "Remarks:"; chân chữ chạm mép trên hàng chấm (1622 / 1649)
     fsags09: { f09_supA5: { baselinePx: 1273 }, f09_supA5_2: { baselinePx: 1273 } }, // hàng C3 bị tụt xuống đường kẻ
     // "Ưu tiên……": ghi N/A trên phần chấm, sau chữ "Ưu tiên" (không đè lên nhãn in sẵn)
     fsags208: Object.fromEntries([450, 633, 815, 995, 1172].map((dx, i) => [`f208_priority${i + 1}`, { xPx: dx + 2, baselinePx: 377 }])),
@@ -756,6 +754,19 @@
         const right = f.x + f.w;
         Object.assign(f, { x: (fx.xPx / W) * 100, w: right - (fx.xPx / W) * 100, align: "left" });
       }
+    }
+  // Remarks / Others / Special information (42.1, 42.3) + DEP Delay "due to": chữ gõ tay bắt đầu ngay sau nhãn in sẵn,
+  // chân chữ chạm mép trên hàng chấm (khoảng cách 0). [x bắt đầu, hàng chấm] theo px ảnh gốc (đo từ ảnh mẫu).
+  const TYPED_SPOT = {"fsags42.1": {"f421_topWCHR": [357, 407], "f421_topUM": [505, 407], "f421_topINAD": [684, 407], "f421_topSTCH": [840, 407], "f421_topVIP": [993, 407], "f421_othersTop": [156, 433], "f421_othersTop2": [90, 459], "f421_arrRemarks": [175, 929], "f421_bottomWCHR": [357, 1488], "f421_bottomUM": [499, 1488], "f421_bottomINAD": [661, 1488], "f421_bottomSTCH": [800, 1488], "f421_bottomVIP": [930, 1488], "f421_depRemarks": [175, 1541]}, "fsags42.3": {"topWCHR": [357, 514], "topUM": [493, 514], "topINAD": [661, 514], "topSTCH": [805, 514], "topVIP": [947, 514], "othersTop": [156, 540], "arrRemarks": [176, 1060], "bottomWCHR": [357, 1596], "bottomUM": [488, 1596], "bottomINAD": [638, 1596], "bottomSTCH": [765, 1596], "bottomVIP": [884, 1596], "depDelayReason": [598, 1622], "depRemarks": [175, 1649]}};
+  for (const [tid, spots] of Object.entries(TYPED_SPOT))
+    for (const f of CXR_FORM_LAYOUTS[tid] || []) {
+      const sp = spots[f.id];
+      if (!sp) continue;
+      const W = f.refWidth || 1241,
+        H = f.refHeight || 1755,
+        right = f.x + f.w,
+        nx = (sp[0] / W) * 100;
+      Object.assign(f, { x: nx, w: right - nx, align: "left", baseline: (sp[1] / H) * 100, baselineSource: "printed-line" });
     }
   // 55.1 bảng OFFLOADED BAG chỉ có 5 hàng in sẵn; "hàng 6" nằm đè lên dòng OFFLOADED CARGO → ẩn.
   for (const f of CXR_FORM_LAYOUTS["fsags55.1"] || []) if (/^f551_off[A-Za-z]+6$/.test(f.id)) f.hidden = true;
@@ -1227,7 +1238,6 @@
   const NAME_FONT = { f551_engineerName: 15, f551_loadingStaffName: 15 };
   // Chữ viết trên dòng chấm/gạch dưới: chân chữ ngồi ngay trên hàng chấm (như viết tay lên dòng kẻ).
   // Ô giờ (canh giữa ô) cùng hàng với ô chữ khác: dùng chung baseline để cả hàng thẳng hàng.
-  const ZERO_GAP = new Set(["depDelayReason", "depRemarks"]); // 42.3 DEP Delay "due to" & Remarks: chữ chạm sát hàng chấm
   function alignWriting(list) {
     for (const x of list) {
       // Ô "nhiều dòng" nhưng thực tế chỉ cao 1 dòng → nhập như ô 1 dòng (khung xanh vừa dòng, không phình 3 dòng khi bấm)
@@ -1236,7 +1246,7 @@
       if (x.baselineSource !== "printed-line" || x.baseline === undefined) continue;
       const W = x.refWidth || 1241,
         H = x.refHeight || 1755;
-      x.baseline -= (((ZERO_GAP.has(x.id) ? 0 : 1) * W) / 1241 / H) * 100; // chân chữ ngồi sát trên hàng chấm; ô trong ZERO_GAP: khoảng cách 0
+      x.baseline -= (((TYPED_SPOT[templateId]?.[x.id] ? 0 : 1) * W) / 1241 / H) * 100; // chân chữ ngồi sát trên hàng chấm; ô trong TYPED_SPOT: khoảng cách 0
     }
     const rowMates = list.filter((x) => x.baseline !== undefined && x.baselineSource === "field-box" && /^(text|number)$/.test(x.type)); // ô bảng cùng hàng
     for (const t of list) {
@@ -1334,18 +1344,17 @@
     return rawRenderWriting(field, value);
   };
   Object.setPrototypeOf(renderWritingText, rawRenderWriting);
-  // 42.3 DEP Delay "due to" & Remarks: chữ gõ tay sát nhãn + chạm hàng chấm; riêng "N/A" giữ đúng chỗ cũ (bản trencham).
-  // Toạ độ px ảnh gốc của chỗ cũ: [x bắt đầu, chân chữ].
-  const NA_OLD_SPOT = { depDelayReason: [600, 1619], depRemarks: [180, 1646] };
+  // Các ô trong TYPED_SPOT: riêng "N/A" giữ đúng chỗ cũ. [điểm neo x, chân chữ, kiểu neo] theo px ảnh gốc.
+  const NA_OLD_SPOT = {"fsags42.1": {"f421_topWCHR": [371.0, 405.0, "start"], "f421_topUM": [518.0, 405.0, "start"], "f421_topINAD": [696.0, 405.0, "start"], "f421_topSTCH": [853.0, 405.0, "start"], "f421_topVIP": [1005.0, 405.0, "start"], "f421_othersTop": [670.0, 431.0, "middle"], "f421_othersTop2": [91.0, 457.0, "start"], "f421_arrRemarks": [206.0, 927.0, "start"], "f421_bottomWCHR": [371.0, 1486.0, "start"], "f421_bottomUM": [512.0, 1486.0, "start"], "f421_bottomINAD": [673.0, 1486.0, "start"], "f421_bottomSTCH": [813.0, 1486.0, "start"], "f421_bottomVIP": [942.0, 1486.0, "start"], "f421_depRemarks": [206.0, 1539.0, "start"]}, "fsags42.3": {"topWCHR": [406.0, 512.0, "middle"], "topUM": [547.0, 512.0, "middle"], "topINAD": [702.5, 512.0, "middle"], "topSTCH": [856.0, 512.0, "middle"], "topVIP": [1014.5, 512.0, "middle"], "othersTop": [685.0, 537.0, "middle"], "arrRemarks": [415.0, 1057.0, "middle"], "bottomWCHR": [403.0, 1593.0, "middle"], "bottomUM": [532.5, 1593.0, "middle"], "bottomINAD": [667.5, 1593.0, "middle"], "bottomSTCH": [805.0, 1593.0, "middle"], "bottomVIP": [951.5, 1593.0, "middle"], "depDelayReason": [601, 1619, "start"], "depRemarks": [181, 1646, "start"]}};
   const naSpotRender = renderWritingText;
   renderWritingText = function (field, value) {
-    const spot = templateId === "fsags42.3" && value === "N/A" && NA_OLD_SPOT[field.id];
+    const spot = value === "N/A" && NA_OLD_SPOT[templateId]?.[field.id];
     if (!spot) return naSpotRender(field, value);
     const W = field.refWidth || 1241,
       H = field.refHeight || 1755,
-      dx = spot[0] - (field.x / 100) * W;
-    const svg = naSpotRender({ ...field, align: "left", baseline: (spot[1] / H) * 100 }, value);
-    return svg.replace(/<tspan x="([\d.]+)"/g, (m, x) => `<tspan x="${(+x + dx).toFixed(2)}"`);
+      ax = spot[0] - (field.x / 100) * W;
+    const svg = naSpotRender({ ...field, baseline: (spot[1] / H) * 100 }, value);
+    return svg.replace(/text-anchor="\w+"/, `text-anchor="${spot[2]}"`).replace(/<tspan x="[\d.]+"/g, `<tspan x="${ax.toFixed(2)}"`);
   };
   Object.setPrototypeOf(renderWritingText, rawRenderWriting);
   const NA_TYPES = new Set(["text", "number", "time"]);
