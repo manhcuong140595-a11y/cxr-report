@@ -769,6 +769,23 @@
         nx = (sp[0] / W) * 100;
       Object.assign(f, { x: nx, w: right - nx, align: "left", baseline: (sp[1] / H) * 100, baselineSource: "printed-line" });
     }
+  // Ô nằm trong ô kẻ của bảng: khung nhập khớp đúng ô kẻ (trước đây lệch trái/lệch lên vài px → khung xanh lệch).
+  // [trái, trên, phải, dưới] = mép trong ô kẻ (px ảnh gốc), đo bằng tools dò đường kẻ.
+  const CELL_SNAP = {"fsags55.1": {"f551_actual_bag": [617, 516, 1143, 542], "f551_actual_cargo": [617, 548, 1143, 573], "f551_actual_mail": [617, 578, 1143, 604], "f551_outCargoMailSideRemark": [1002, 424, 1157, 447], "f551_outCargoULDRemark": [1002, 452, 1157, 474], "f551_outBagULDRemark": [1002, 479, 1157, 501], "f551_confirmPlannerRemark": [1002, 506, 1157, 528], "f551_confirmBagSectionRemark": [1002, 534, 1157, 556], "f551_cargoDoorsClosedRemark": [1002, 561, 1157, 583], "f551_offDest1": [89, 738, 159, 780], "f551_offPcs1": [166, 738, 277, 780], "f551_offTag1": [284, 738, 557, 780], "f551_offNotified1": [565, 738, 661, 780], "f551_offUld1": [669, 738, 839, 780], "f551_offCompleted1": [846, 738, 972, 780], "f551_offReloadTime1": [979, 738, 1075, 780], "f551_offReloadPos1": [1082, 738, 1152, 780], "f551_offDest2": [89, 785, 159, 827], "f551_offPcs2": [166, 785, 277, 827], "f551_offTag2": [284, 785, 557, 827], "f551_offNotified2": [565, 785, 661, 827], "f551_offUld2": [669, 785, 839, 827], "f551_offCompleted2": [846, 785, 972, 827], "f551_offReloadTime2": [979, 785, 1075, 827], "f551_offReloadPos2": [1082, 785, 1152, 827], "f551_offDest3": [89, 832, 159, 874], "f551_offPcs3": [166, 832, 277, 874], "f551_offTag3": [284, 832, 557, 874], "f551_offNotified3": [565, 832, 661, 874], "f551_offUld3": [669, 832, 839, 874], "f551_offCompleted3": [846, 832, 972, 874], "f551_offReloadTime3": [979, 832, 1075, 874], "f551_offReloadPos3": [1082, 832, 1152, 874], "f551_offDest4": [89, 879, 159, 922], "f551_offPcs4": [166, 879, 277, 922], "f551_offTag4": [284, 879, 557, 922], "f551_offNotified4": [565, 879, 661, 922], "f551_offUld4": [669, 879, 839, 922], "f551_offCompleted4": [846, 879, 972, 922], "f551_offReloadTime4": [979, 879, 1075, 922], "f551_offReloadPos4": [1082, 879, 1152, 922], "f551_offDest5": [89, 927, 159, 969], "f551_offPcs5": [166, 927, 277, 969], "f551_offTag5": [284, 927, 557, 969], "f551_offNotified5": [565, 927, 661, 969], "f551_offUld5": [669, 927, 839, 969], "f551_offCompleted5": [846, 927, 972, 969], "f551_offReloadTime5": [979, 927, 1075, 969], "f551_offReloadPos5": [1082, 927, 1152, 969]}, "fsags42.3": {"offloadBagStart": [1024, 908, 1105, 930], "offloadBagFinish": [1112, 908, 1194, 930], "offloadCargoStart": [1024, 935, 1105, 957], "offloadCargoFinish": [1112, 935, 1194, 957], "bag0notified": [509, 1120, 649, 1163], "bag1notified": [509, 1168, 649, 1212], "bag2notified": [509, 1217, 649, 1260], "bag3notified": [509, 1265, 649, 1308], "bag4notified": [509, 1313, 649, 1357], "bag5notified": [509, 1362, 649, 1405]}};
+  for (const [tid, cells] of Object.entries(CELL_SNAP))
+    for (const f of CXR_FORM_LAYOUTS[tid] || []) {
+      const c = cells[f.id];
+      if (!c) continue;
+      const W = f.refWidth || 1241,
+        H = f.refHeight || 1755,
+        fpx = ((f.font || 12.8) / 794) * W;
+      const y = (c[1] / H) * 100,
+        h = ((c[3] - c[1]) / H) * 100;
+      Object.assign(f, { x: (c[0] / W) * 100, w: ((c[2] - c[0]) / W) * 100, y, h });
+      // Chữ nằm giữa ô theo chiều dọc (ô giờ được formFields tự canh giữa ô).
+      if (!/time/i.test(f.type)) Object.assign(f, { baseline: y + h / 2 + ((fpx * 0.32) / H) * 100, baselineSource: "field-box" });
+      if (window.CXR_FOCUS_BOUNDS?.[tid]) delete window.CXR_FOCUS_BOUNDS[tid][f.id];
+    }
   // 55.1 bảng OFFLOADED BAG chỉ có 5 hàng in sẵn; "hàng 6" nằm đè lên dòng OFFLOADED CARGO → ẩn.
   for (const f of CXR_FORM_LAYOUTS["fsags55.1"] || []) if (/^f551_off[A-Za-z]+6$/.test(f.id)) f.hidden = true;
   // Số dòng tối đa của ô nhiều dòng có lineStep (khớp cách renderWritingText tính).
