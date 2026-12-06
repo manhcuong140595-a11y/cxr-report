@@ -334,3 +334,29 @@ body.mobile-form-open .natural-forms .inline-field.cell-fit:not(:has(textarea)):
   height: calc(100% + var(--fw)) !important;
   border-radius: 3px;
 }
+
+/* Ô trống trong bảng kẻ: khung xanh khi nhập trùng khít 4 đường kẻ đen (đè lên nét). */
+body.mobile-form-open .natural-forms .inline-field.on-lines:focus-within { overflow: visible !important; }
+body[data-theme].mobile-form-open .natural-forms .inline-field.on-lines:focus-within::after,
+body.mobile-form-open .natural-forms .inline-field.on-lines:focus-within::after,
+body.mobile-form-open .natural-forms .inline-field.on-lines.cell-fit:not(:has(textarea)):focus-within::after {
+  display: block !important;
+  content: "" !important;
+  position: absolute !important;
+  --fw: clamp(1.5px, 0.3cqw, 3px);
+  left: calc(var(--line-l) - var(--fw) / 2) !important;
+  top: calc(var(--line-t) - var(--fw) / 2) !important;
+  width: calc(var(--line-w) + var(--fw)) !important;
+  height: calc(var(--line-h) + var(--fw)) !important;
+  box-sizing: border-box !important;
+  border: var(--fw) solid #3b8cf0 !important;
+  border-radius: 0 !important;
+  background: #cfe3ff66 !important;
+  pointer-events: none;
+  z-index: 0 !important;
+}
+body.mobile-form-open .natural-forms .inline-field.on-lines .paper-input:focus {
+  background: transparent !important;
+  box-shadow: none !important;
+  z-index: 2 !important;
+}
