@@ -1081,6 +1081,102 @@
     bbbtReportRep: "Báo cáo Đại diện Hãng", bbbtTakePicture: "Chụp hình gửi Đại diện Hãng", bbbtTape: "Cuốn băng keo",
     bbbtHandover: "Bàn giao LnF / Kho hàng", bbbtHandlingOther: "Khác"
   };
+  // ---------- 42.3 / 42.1: Nhập nhanh giờ Time check (giống Nhập nhanh BBBT) ----------
+  // [nhãn dòng, id ô Start, id ô Finish] theo thứ tự trên giấy; id không có trên mẫu thì bỏ qua.
+  const ROWS_42 = [
+    ["ARR", null], ["5. A/C chocked & coned", "h5Start", "h5Finish"], ["6. Walk around check (see B)", "h6Start", "h6Finish"],
+    ["7. Door open & receive documents", "h7Start", "h7Finish"], ["8. Pax disembarkation", "h8Start", "h8Finish"],
+    ["Offload 1st → last bag", "offloadBagStart", "offloadBagFinish"], ["Offload last cargo", "offloadCargoStart", "offloadCargoFinish"],
+    ["DEP", null], ["9. Refuelling", "h9Start", "h9Finish"], ["10. Catering", "h10Start", "h10Finish"], ["11. Cabin cleaning", "h11Start", "h11Finish"],
+    ["12. Crew on board", "h12Start", "h12Finish"], ["13. Flight plan check", "h13Start", "h13Finish"], ["14. Boarding call", "h14Start", "h14Finish"],
+    ["15. Check latest LIR / Checkin closed", "h15Start", "h15Finish"], ["16. Confirm baggage matched", "h16Start", "h16Finish"],
+    ["17. Pax embarkation", "h17Start", "h17Finish"], ["18. Confirm final load with W&B", "h18Start", "h18Finish"],
+    ["19. Final info provided to crew", "h19Start", "h19Finish"], ["20. Cargo holds door closed", "h20Start", "h20Finish"],
+    ["21. Cabin door closed", "h21Start", "h21Finish"], ["22. Equipment, chocks/cones removed", "h22Start", "h22Finish"],
+    ["23. Walk around check (see B)", "h23Start", "h23Finish"], ["24. Pushback", "h24Start", "h24Finish"],
+    ["Cargo/mail check", "onloadCargoMailTime", null], ["Onload 1st → last cargo", "onloadCargoStart", "onloadCargoFinish"],
+    ["Onload 1st → last bag", "onloadBagStart", "onloadBagFinish"], ["Check-in closed", "checkInClosedTime", null],
+    ["Boarding: the 1st / 2nd", "boardTime1", "boardTime2"], ["Boarding: the 3rd", "boardTime3", null],
+  ];
+  const TIME_QUICK = { "fsags42.3": "", "fsags42.1": "f421_" };
+  const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  function openTimeQuick() {
+    const f = active(),
+      pre = TIME_QUICK[templateId];
+    if (!f || !canEdit(f) || pre === undefined) return;
+    const fields = formFields(),
+      get = (id) => id && fields.find((x) => x.id === pre + id);
+    // 42.1 dòng 15 là "Checkin Closed"; 42.3 là "Check latest LIR before loading".
+    const label = (t) => (templateId === "fsags42.1" ? t.replace("Check latest LIR / Checkin closed", "Checkin closed") : t.replace("Check latest LIR / Checkin closed", "Check latest LIR before loading"));
+    const cell = (fl) =>
+      fl
+        ? `<span class="tq-cell"><input data-tq="${fl.id}" inputmode="numeric" maxlength="5" placeholder="--:--" value="${escape(String(formValue(f, fl) || ""))}"><button type="button" class="tq-now" data-now="${fl.id}" aria-label="Giờ hiện tại">⏱</button></span>`
+        : `<span class="tq-cell tq-empty"></span>`;
+    const rows = ROWS_42.map(([t, a, b]) => {
+      if (a === null && b === undefined) return `<div class="tq-sec">${t}</div>`;
+      const fa = get(a), fb = get(b);
+      if (!fa && !fb) return "";
+      return `<div class="tq-row"><span class="tq-lbl">${escape(label(t))}</span>${cell(fa)}${cell(fb)}</div>`;
+    }).join("");
+    let d = document.getElementById("timeQuick");
+    if (d) d.remove();
+    d = document.createElement("dialog");
+    d.id = "timeQuick";
+    d.className = "m3-sheet";
+    document.body.appendChild(d);
+    d.innerHTML = `<div class="sheet-handle"></div><h2>Nhập nhanh giờ · ${escape(templateId.replace("fsags", ""))}</h2>
+      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại.</p>
+      <div class="tq-head"><span></span><span>Start</span><span>Finish</span></div>
+      <div class="tq-list">${rows}</div>
+      <p class="tq-err" hidden></p>
+      <div class="dialog-actions"><button type="button" class="text-btn" data-tqa="x">Bỏ qua</button><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>`;
+    const fmt = (i) => {
+      const v = i.value.replace(/\D/g, "").slice(0, 4);
+      i.value = v.length >= 3 ? v.slice(0, 2) + ":" + v.slice(2) : v;
+    };
+    d.querySelectorAll("[data-tq]").forEach((i) => {
+      i.addEventListener("input", () => { fmt(i); i.classList.remove("bad"); });
+      i.addEventListener("focus", () => i.select());
+      // Gõ đủ 4 số → nhảy sang ô kế tiếp.
+      i.addEventListener("keyup", () => {
+        if (/^\d{2}:\d{2}$/.test(i.value)) {
+          const all = [...d.querySelectorAll("[data-tq]")], n = all[all.indexOf(i) + 1];
+          if (n && document.activeElement === i) n.focus();
+        }
+      });
+    });
+    d.onclick = (e) => {
+      const now = e.target.closest("[data-now]")?.dataset.now;
+      if (now) {
+        const i = d.querySelector(`[data-tq="${now}"]`);
+        i.value = nowHM();
+        i.classList.remove("bad");
+      }
+    };
+    d.querySelector('[data-tqa="x"]').onclick = () => d.close();
+    d.querySelector('[data-tqa="ok"]').onclick = async () => {
+      const cur = active(), up = {};
+      let bad = 0;
+      d.querySelectorAll("[data-tq]").forEach((i) => {
+        const fl = fields.find((x) => x.id === i.dataset.tq), old = String(formValue(cur, fl) || "");
+        let v = i.value.trim();
+        if (v === old) return;
+        if (v && v !== "N/A") {
+          try { v = normalizedTime(v); } catch { i.classList.add("bad"); bad++; return; }
+        }
+        up[fl.id] = v;
+      });
+      const err = d.querySelector(".tq-err");
+      if (bad) { err.hidden = false; err.textContent = `Có ${bad} ô giờ chưa đúng (00:00 – 23:59).`; return; }
+      d.close();
+      if (!Object.keys(up).length) return;
+      const completedForms = { ...cur.completedForms };
+      delete completedForms[templateId];
+      await saveFlight({ ...cur, values: { ...cur.values, [templateId]: { ...cur.values?.[templateId], ...up } }, completedForms }, "Nhập nhanh giờ " + templateId, true);
+    };
+    d.showModal();
+  }
+
   function openBbbtQuick() {
     const f = active();
     if (!f || !canEdit(f) || templateId !== BBBT) return;
@@ -1710,6 +1806,17 @@
         qb.addEventListener("pointerdown", (e) => e.preventDefault());
         qb.onclick = () => { input?.blur(); setTimeout(openBbbtQuick, 100); };
         bb.after(qb);
+      }
+      // 42.3 / 42.1: nút ⚡ Nhanh mở bảng nhập nhanh giờ Time check.
+      if (TIME_QUICK[templateId] !== undefined) {
+        const tq = document.createElement("button");
+        tq.type = "button";
+        tq.className = "bbbt-quick-btn time-quick-btn";
+        tq.textContent = "⚡ Nhanh";
+        tq.setAttribute("aria-label", "Mở bảng nhập nhanh giờ Time check");
+        tq.addEventListener("pointerdown", (e) => e.preventDefault());
+        tq.onclick = () => { input?.blur(); setTimeout(openTimeQuick, 100); };
+        bb.after(tq);
       }
     }
     // Nút máy tính bỏ túi: nằm giữa nút BBBT và nút N/A.

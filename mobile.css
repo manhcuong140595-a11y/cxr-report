@@ -1822,3 +1822,19 @@ body[data-theme] #calcSheet .calc-keys button[data-k="="],
 body[data-theme] #calcSheet .calc-fill,
 #calcSheet .calc-fill { width: 100%; margin-top: 4px; height: 30px !important; min-height: 30px !important; padding: 0 6px !important; border: 0 !important; border-radius: 999px !important; background: var(--md-primary, #1a5fd0) !important; color: var(--md-on-primary, #fff) !important; font-size: 12px !important; font-weight: 600 !important; text-transform: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #calcSheet .calc-fill[hidden] { display: none !important; }
+
+/* ---------- Nhập nhanh giờ Time check (42.3 / 42.1) ---------- */
+#timeQuick h2 { margin-bottom: 2px; }
+#timeQuick .tq-hint { margin: 0 0 8px; font-size: 13px; color: var(--md-on-surface-variant); }
+#timeQuick .tq-head, #timeQuick .tq-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px 104px; gap: 6px; align-items: center; }
+#timeQuick .tq-head { font-size: 12px; font-weight: 700; color: var(--md-on-surface-variant); text-align: center; padding: 0 2px 4px; }
+#timeQuick .tq-list { max-height: 58dvh; overflow-y: auto; }
+#timeQuick .tq-sec { margin: 10px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .5px; color: var(--md-primary, #1a5fd0); }
+#timeQuick .tq-row { padding: 3px 0; border-bottom: 1px solid var(--md-outline-variant, #e1e5ec); }
+#timeQuick .tq-lbl { font-size: 13px; line-height: 1.2; }
+#timeQuick .tq-row { min-height: 0; }
+#timeQuick .tq-cell { display: flex; gap: 2px; }
+body[data-theme] #timeQuick .tq-cell input, #timeQuick .tq-cell input { width: 100%; min-width: 0; height: 38px !important; min-height: 38px !important; padding: 0 4px !important; margin: 0 !important; text-align: center; font-size: 17px !important; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 10px; }
+#timeQuick .tq-cell input.bad { outline: 2px solid #b3261e; }
+body[data-theme] #timeQuick .tq-now, #timeQuick .tq-now { flex: none; width: 30px !important; height: 38px !important; min-height: 38px !important; padding: 0 !important; margin: 0 !important; border: 0; border-radius: 10px; background: var(--md-primary-container, #d6e3ff); font-size: 16px; }
+#timeQuick .tq-err { color: #b3261e; font-size: 13px; margin: 6px 0 0; }
