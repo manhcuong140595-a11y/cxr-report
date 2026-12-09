@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -18,16 +19,21 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Ô ghi giờ nhỏ hiện NGAY TRÊN màn hình khoá (không cần mở khoá, không vào app chính).
- * Mở khi bấm vào thân thông báo "⏱ Kế tiếp: …". Chỉ hiện dòng kế tiếp + nút ⏱ / ⏭ / Đóng.
+ * Ô ghi giờ gọn, hiện NGAY TRÊN màn hình khoá (không cần mở khoá, không vào app chính).
+ *   [Tên dòng kế tiếp]                    [✕]
+ *   [        ⏱ Ghi 21:29        ]  ← 1 nút to
+ *   Bỏ qua ›              VJ221 · còn 30
  */
 public class StampActivity extends Activity {
-    private TextView title, sub, clock;
-    private final Handler h = new Handler();
-    private final Runnable tick = new Runnable() {
+    static final int BLUE = 0xFF1565E8, INK = 0xFF111827, MUTED = 0xFF6B7280;
+    TextView title, info, skip; // (truy cập trong bài thử)
+    Button stamp;
+    final Handler h = new Handler();
+    boolean flashing;
+    final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            if (clock != null) clock.setText(Stamp.now());
+            if (stamp != null && !flashing) stamp.setText("⏱  Ghi " + Stamp.now());
             h.postDelayed(this, 1000);
         }
     };
@@ -36,54 +42,103 @@ public class StampActivity extends Activity {
     protected void onCreate(Bundle b) {
         setTheme(android.R.style.Theme_Material_Light_Dialog_NoActionBar);
         super.onCreate(b);
-        // Hiện trên màn hình khoá (đặt cả trong manifest lẫn lúc chạy).
         try {
             if (Build.VERSION.SDK_INT >= 27) Activity.class.getMethod("setShowWhenLocked", boolean.class).invoke(this, true);
         } catch (Exception ignored) {
         }
         setFinishOnTouchOutside(true);
-        int pad = dp(20);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, dp(14));
-        clock = text(34, true, 0xFF0A2A66);
-        clock.setGravity(Gravity.CENTER);
-        title = text(18, true, 0xFF111111);
-        sub = text(13, false, 0xFF555555);
-        root.addView(clock);
-        root.addView(title);
-        root.addView(sub);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(14), 0, 0);
-        Button stamp = button("⏱ Ghi giờ", 0xFF1565E8, Color.WHITE);
-        Button skip = button("⏭ Bỏ qua", 0xFFDCE6F7, 0xFF0A2A66);
-        Button close = button("Đóng", 0xFFEEEEEE, 0xFF333333);
-        row.addView(stamp, new LinearLayout.LayoutParams(0, dp(52), 1.4f));
-        row.addView(skip, lp(1f));
-        row.addView(close, lp(0.8f));
-        root.addView(row);
+        root.setPadding(dp(18), dp(12), dp(10), dp(14));
+
+        // Hàng 1: tên dòng kế tiếp + nút ✕
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        title = new TextView(this);
+        title.setTextSize(17);
+        title.setTextColor(INK);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        top.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView close = new TextView(this);
+        close.setText("✕");
+        close.setTextSize(20);
+        close.setTextColor(MUTED);
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription("Đóng");
+        top.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        root.addView(top);
+
+        // Hàng 2: 1 nút to "⏱ Ghi HH:MM"
+        stamp = new Button(this);
+        stamp.setAllCaps(false);
+        stamp.setTextSize(22);
+        stamp.setTypeface(Typeface.DEFAULT_BOLD);
+        stamp.setTextColor(Color.WHITE);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(BLUE);
+        bg.setCornerRadius(dp(16));
+        stamp.setBackground(bg);
+        stamp.setStateListAnimator(null);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
+        sp.setMargins(0, dp(10), dp(8), dp(6));
+        root.addView(stamp, sp);
+
+        // Hàng 3: "Bỏ qua ›" (chữ nhỏ) + thông tin chuyến
+        android.widget.FrameLayout bottom = new android.widget.FrameLayout(this);
+        skip = new TextView(this);
+        skip.setText("Bỏ qua ›");
+        skip.setTextSize(15);
+        skip.setTextColor(BLUE);
+        skip.setPadding(0, dp(8), dp(12), dp(8));
+        bottom.addView(skip, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL));
+        info = new TextView(this);
+        info.setTextSize(13);
+        info.setTextColor(MUTED);
+        info.setGravity(Gravity.END);
+        info.setMaxLines(1);
+        info.setPadding(0, 0, dp(8), 0);
+        bottom.addView(info, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
+        root.addView(bottom, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         setContentView(root);
-        stamp.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Stamp.act(getApplicationContext(), Stamp.A_STAMP);
-                refresh();
-            }
-        });
-        skip.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Stamp.act(getApplicationContext(), Stamp.A_SKIP);
-                refresh();
-            }
-        });
+
         close.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
+        stamp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (flashing) return;
+                final String t = Stamp.now();
+                Stamp.act(getApplicationContext(), Stamp.A_STAMP);
+                // Báo "✓ Đã ghi" ~1 giây rồi chuyển dòng kế tiếp.
+                flashing = true;
+                stamp.setText("✓  Đã ghi " + t);
+                ((GradientDrawable) stamp.getBackground()).setColor(0xFF16A34A);
+                h.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        flashing = false;
+                        ((GradientDrawable) stamp.getBackground()).setColor(BLUE);
+                        stamp.setText("⏱  Ghi " + Stamp.now());
+                        refresh();
+                    }
+                }, 900);
+            }
+        });
+        skip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (flashing) return;
+                Stamp.act(getApplicationContext(), Stamp.A_SKIP);
+                refresh();
+            }
+        });
+        stamp.setText("⏱  Ghi " + Stamp.now());
         refresh();
     }
 
@@ -106,53 +161,25 @@ public class StampActivity extends Activity {
             JSONObject q = new JSONObject(p.getString("queue", "{}"));
             JSONArray items = q.optJSONArray("items");
             int idx = p.getInt("idx", 0);
-            String last = p.getString("last", "");
             if (items == null || idx >= items.length()) {
-                title.setText(last.isEmpty() ? "Không còn ô giờ nào cần ghi" : last);
-                sub.setText("Đã xong. Mở app để xem trên biểu mẫu.");
+                title.setText("Đã ghi xong các ô giờ");
+                info.setText("");
+                stamp.setEnabled(false);
+                skip.setVisibility(View.INVISIBLE);
                 h.postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         finish();
                     }
-                }, 1500);
+                }, 1200);
                 return;
             }
-            title.setText("Kế tiếp: " + items.getJSONObject(idx).optString("label"));
-            String tpl = q.optString("tid").replace("fsags", "");
-            sub.setText((last.isEmpty() ? "" : last + "\n") + q.optString("flight") + " · " + tpl + " · còn " + (items.length() - idx) + " ô");
+            title.setText(items.getJSONObject(idx).optString("label"));
+            info.setText(q.optString("flight") + " · còn " + (items.length() - idx));
         } catch (Exception e) {
             Stamp.err(this, "activity", e);
             title.setText("Không đọc được danh sách");
         }
-    }
-
-    TextView text(int sp, boolean bold, int color) {
-        TextView t = new TextView(this);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(2), 0, dp(2));
-        return t;
-    }
-
-    Button button(String label, int bg, int fg) {
-        Button bt = new Button(this);
-        bt.setText(label);
-        bt.setAllCaps(false);
-        bt.setTextSize(16);
-        bt.setTextColor(fg);
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(bg);
-        d.setCornerRadius(dp(26));
-        bt.setBackground(d);
-        return bt;
-    }
-
-    LinearLayout.LayoutParams lp(float w) {
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, dp(52), w);
-        l.setMargins(dp(8), 0, 0, 0);
-        return l;
     }
 
     int dp(int v) {

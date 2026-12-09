@@ -1203,7 +1203,7 @@ window.CXR_BUILD = "0.46 · khoa6 · #81";
         ? `<span class="tq-cell"><input data-tq="${fl.id}" data-orig="${escape(String(formValue(f, fl) || ""))}" inputmode="numeric" maxlength="5" placeholder="--:--" value="${escape(String(formValue(f, fl) || ""))}"><button type="button" class="tq-now" data-now="${fl.id}" aria-label="Giờ hiện tại">⏱</button></span>`
         : `<span class="tq-cell tq-empty"></span>`;
     const rows = ROWS_42.map(([t, a, b]) => {
-      if (a === null && b === undefined) return `<div class="tq-sec">${t}</div>`;
+      if (a === null && b === undefined) return `<div class="tq-sec"><span>${t}</span><span>Start</span><span>Finish</span></div>`;
       const fa = get(a), fb = get(b);
       if (!fa && !fb) return "";
       return `<div class="tq-row"><span class="tq-lbl">${escape(label(t))}</span>${cell(fa)}${cell(fb)}</div>`;
@@ -1214,13 +1214,10 @@ window.CXR_BUILD = "0.46 · khoa6 · #81";
     d.id = "timeQuick";
     d.className = "m3-sheet";
     document.body.appendChild(d);
-    d.innerHTML = `<div class="sheet-handle"></div><h2>Nhập nhanh giờ · ${escape(templateId.replace("fsags", ""))}</h2>
-      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại. Giờ nhập xong được <b>tự lưu</b>.</p>
-      <div class="tq-head"><span></span><span>Start</span><span>Finish</span></div>
-      <div class="tq-list">${rows}</div>
-      <p class="tq-err" hidden></p>
+    // Gọn: 1 dòng đầu (tên · trạng thái lưu · Xong), bỏ chữ hướng dẫn, nút Đóng và dòng màn hình khoá khi mọi thứ ổn.
+    d.innerHTML = `<div class="tq-top"><h2>⚡ Giờ ${escape(templateId.replace("fsags", ""))}</h2><span class="tq-err" hidden></span><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>
       <div class="tq-lock" hidden></div>
-      <div class="dialog-actions"><button type="button" class="text-btn" data-tqa="x">Đóng</button><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>`;
+      <div class="tq-list">${rows}</div>`;
     const fmt = (i) => {
       const v = i.value.replace(/\D/g, "").slice(0, 4);
       i.value = v.length >= 3 ? v.slice(0, 2) + ":" + v.slice(2) : v;
@@ -1267,7 +1264,7 @@ window.CXR_BUILD = "0.46 · khoa6 · #81";
         dirty = true;
         status.hidden = false;
         status.classList.add("ok");
-        status.textContent = "Đã tự lưu ✓";
+        status.textContent = "✓ Đã lưu";
       }).catch((e) => { status.hidden = false; status.classList.remove("ok"); status.textContent = "CHƯA LƯU: " + e.message; });
       return saving;
     };
@@ -1310,8 +1307,9 @@ window.CXR_BUILD = "0.46 · khoa6 · #81";
       if (st.granted === false || st.enabled === false) { msg = "Chưa được phép hiện thông báo"; btn = `<button type="button" class="text-btn" data-tql="perm">Bật thông báo</button>`; }
       else if ((st.chImportance !== undefined && st.chImportance < 3) || (st.chLock !== undefined && st.chLock !== 1)) { msg = "Thông báo đang bị ẩn/im lặng trên màn hình khoá"; btn = `<button type="button" class="text-btn" data-tql="perm">Sửa cài đặt</button>`; }
       else if (st.muted && st.muted === active()?.id) { msg = "Đã tắt cho chuyến này"; btn = `<button type="button" class="text-btn" data-tql="pin">Ghim lại</button>`; }
-      else if (!left) msg = "Đã đủ giờ, không cần ghim";
-      else msg = `Đang ghim · còn ${left} ô` + (st.shownAt ? "" : " (chưa hiện được)");
+      else if (left && !st.shownAt) msg = "Chưa hiện được thông báo";
+      else if (!st.err) { lock.hidden = true; return; } // ổn → không hiện gì
+      else msg = "Lỗi";
       lock.innerHTML = `<span>🔒 Màn hình khoá: ${escape(msg)}${st.err ? `<small> · Lỗi: ${escape(st.err)}</small>` : ""}</span>${btn}`;
     };
     lock.onclick = (e) => {
@@ -1322,10 +1320,9 @@ window.CXR_BUILD = "0.46 · khoa6 · #81";
     drawLock();
     const lockTimer = setInterval(drawLock, 2000);
     d.addEventListener("close", () => clearInterval(lockTimer));
-    d.querySelector('[data-tqa="x"]').onclick = () => d.close();
     d.querySelector('[data-tqa="ok"]').onclick = async () => {
       const { bad } = collect(true);
-      if (bad) { status.hidden = false; status.classList.remove("ok"); status.textContent = `Có ${bad} ô giờ chưa đúng (00:00 – 23:59) — sửa lại hoặc xoá ô đó.`; return; }
+      if (bad) { status.hidden = false; status.classList.remove("ok"); status.textContent = `${bad} ô sai giờ`; return; }
       d.close();
     };
     d.showModal();

@@ -1849,3 +1849,18 @@ body[data-theme] #timeQuick, #timeQuick { width: 100vw !important; max-width: 10
 #timeQuick .tq-lock[hidden] { display: none; }
 #timeQuick .tq-lock small { color: #b3261e; }
 .build-tag { font-weight: 700; color: var(--md-primary, #1a5fd0); white-space: nowrap; }
+
+/* ⚡ Giờ 42.x — bản gọn (khoa7): 1 dòng đầu, ⏱ nằm trong ô, Start/Finish ghi ngay hàng ARR/DEP */
+#timeQuick .tq-top { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+#timeQuick .tq-top h2 { margin: 0; font-size: 18px; flex: 1; }
+#timeQuick .tq-top .tq-err { margin: 0; font-size: 12px; font-weight: 700; }
+body[data-theme] #timeQuick .tq-top .primary-btn, #timeQuick .tq-top .primary-btn { min-height: 36px !important; height: 36px; padding: 0 18px !important; }
+#timeQuick .tq-list { max-height: 80dvh; }
+#timeQuick .tq-sec { display: grid; grid-template-columns: minmax(0, 1fr) 104px 104px; gap: 6px; align-items: end; margin: 8px 0 2px; }
+#timeQuick .tq-sec span + span { text-align: center; font-weight: 700; letter-spacing: 0; color: var(--md-on-surface-variant); }
+#timeQuick .tq-row { padding: 2px 0; }
+#timeQuick .tq-cell { position: relative; display: block; }
+body[data-theme] #timeQuick .tq-cell input, #timeQuick .tq-cell input { height: 36px !important; min-height: 36px !important; padding: 0 26px 0 4px !important; font-size: 16px !important; }
+body[data-theme] #timeQuick .tq-now, #timeQuick .tq-now { position: absolute; top: 0; right: 0; width: 26px !important; height: 36px !important; min-height: 36px !important; background: transparent; font-size: 14px; opacity: .75; }
+#timeQuick .tq-lock { margin: 0 0 4px; }
+@media (min-width: 700px) { #timeQuick .tq-sec { grid-template-columns: minmax(0, 1fr) 150px 150px; gap: 10px; } }

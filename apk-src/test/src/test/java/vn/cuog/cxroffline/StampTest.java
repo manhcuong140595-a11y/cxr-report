@@ -19,8 +19,10 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 @RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class StampTest {
     static final String Q = "{\"fid\":\"F1\",\"tid\":\"fsags42.3\",\"flight\":\"L2\",\"items\":[{\"id\":\"h5Start\",\"label\":\"5. A/C chocked & coned\"},{\"id\":\"h6Start\",\"label\":\"6. Walk around check (see B)\"},{\"id\":\"h7Start\",\"label\":\"7. Door open & receive documents\"}]}";
     Activity act;
@@ -158,16 +160,19 @@ public class StampTest {
         assertEquals("chạm thông báo → ô ghi giờ (không vào app chính)", StampActivity.class.getName(), content.getComponent().getClassName());
         for (Notification.Action a : n.actions) assertFalse("nút " + a.title + " không cần mở khoá", a.isAuthenticationRequired());
         System.out.println("[34] Chạm thông báo mở: " + content.getComponent().getShortClassName() + " | các nút cần mở khoá? " + n.actions[0].isAuthenticationRequired());
-        // Mở ô ghi giờ, bấm ⏱
+        // Mở ô ghi giờ (bản gọn), bấm nút to "⏱ Ghi HH:MM"
         StampActivity sa = Robolectric.buildActivity(StampActivity.class, content).setup().get();
-        android.view.ViewGroup root = (android.view.ViewGroup) sa.findViewById(android.R.id.content);
-        android.widget.LinearLayout lay = (android.widget.LinearLayout) root.getChildAt(0);
-        android.widget.TextView title = (android.widget.TextView) lay.getChildAt(1);
-        assertEquals("Kế tiếp: 5. A/C chocked & coned", title.getText().toString());
-        android.widget.LinearLayout row = (android.widget.LinearLayout) lay.getChildAt(3);
-        row.getChildAt(0).performClick(); // ⏱ Ghi giờ
-        assertEquals("Kế tiếp: 6. Walk around check (see B)", title.getText().toString());
-        System.out.println("[34] Ô ghi giờ sau khi bấm ⏱: " + title.getText() + " | " + ((android.widget.TextView) lay.getChildAt(2)).getText().toString().replace("\n", " / "));
+        assertEquals("5. A/C chocked & coned", sa.title.getText().toString());
+        assertTrue(sa.stamp.getText().toString().matches("⏱  Ghi \\d{2}:\\d{2}"));
+        assertEquals("L2 · còn 3", sa.info.getText().toString());
+        Shot.save(sa, "/tmp/stamp-1.png");
+        sa.stamp.performClick();
+        assertTrue("báo đã ghi", sa.stamp.getText().toString().startsWith("✓  Đã ghi "));
+        Shot.save(sa, "/tmp/stamp-2.png");
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals("6. Walk around check (see B)", sa.title.getText().toString());
+        Shot.save(sa, "/tmp/stamp-3.png");
+        System.out.println("[34] Ô ghi giờ gọn: " + sa.title.getText() + " | " + sa.stamp.getText() + " | " + sa.info.getText());
         JSONArray got = new JSONArray(b.take());
         assertEquals("h5Start", got.getJSONObject(0).getString("id"));
         assertEquals("thông báo cập nhật theo", "⏱ Kế tiếp: 6. Walk around check (see B)", title(only()));
