@@ -31,6 +31,7 @@
 - **Web (`main`) = APK `0.46_tuluu`** (đẩy 2026-12-09, cache `cxr-tuluu1209a`).
 
 ## Ghi chú kỹ thuật
+- **Chạy thử phần Android không cần điện thoại:** `apk-src/test/` (Robolectric, SDK 26/33/34) — xem `apk-src/test/README.md`. Cần môi trường cloud `cxr-report` (mở `dl.google.com`). 4/4 bài thử đạt ở `0.46_khoa2`.
 - **Phần Android tự viết** nằm ở `apk-src/` (không có mã nguồn gốc của app). Ghép vào APK: `bash apk-src/build-native.sh <APK_vỏ> <thư_mục>` → chép `classes.dex` (zip -0) + `AndroidManifest.new.xml` (đổi tên `AndroidManifest.xml`) đè vào APK, rồi zipalign + ký. Script tự tăng versionCode và bỏ qua phần đã ghép. Cần apktool/smali/dalvik-exchange/android-sdk-platform-23/pyaxml.
 - `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.
 - APK = vỏ Android (WebView) + thư mục `assets/` chứa cùng mã web (`app.js`, `mobile.js`, `form-layouts.js`, `forms/`...).

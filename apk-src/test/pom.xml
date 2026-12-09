@@ -1,0 +1,16 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>vn.cuog</groupId><artifactId>stamp-test</artifactId><version>1</version>
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source><maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all</artifactId><version>14-robolectric-10818077</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.12.2</version><scope>test</scope><exclusions><exclusion><groupId>androidx.test</groupId><artifactId>monitor</artifactId></exclusion><exclusion><groupId>androidx.test.espresso</groupId><artifactId>espresso-idling-resource</artifactId></exclusion></exclusions></dependency>
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
+  <dependency><groupId>local</groupId><artifactId>monitor-1.6.1</artifactId><version>1</version><scope>system</scope><systemPath>${project.basedir}/aar/monitor-1.6.1.jar</systemPath></dependency><dependency><groupId>local</groupId><artifactId>espresso-idling-resource-3.5.1</artifactId><version>1</version><scope>system</scope><systemPath>${project.basedir}/aar/espresso-idling-resource-3.5.1.jar</systemPath></dependency></dependencies>
+  <build><plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.2.5</version>
+    <configuration><systemPropertyVariables><robolectric.offline>false</robolectric.offline></systemPropertyVariables>
+      <argLine>-Drobolectric.manifest=src/main/AndroidManifest.xml</argLine></configuration></plugin></plugins></build>
+</project>

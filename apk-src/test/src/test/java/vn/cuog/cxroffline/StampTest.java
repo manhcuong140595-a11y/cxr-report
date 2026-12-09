@@ -1,0 +1,147 @@
+package vn.cuog.cxroffline;
+
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.Application;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+@RunWith(RobolectricTestRunner.class)
+public class StampTest {
+    static final String Q = "{\"fid\":\"F1\",\"tid\":\"fsags42.3\",\"flight\":\"L2\",\"items\":[{\"id\":\"h5Start\",\"label\":\"5. A/C chocked & coned\"},{\"id\":\"h6Start\",\"label\":\"6. Walk around check (see B)\"},{\"id\":\"h7Start\",\"label\":\"7. Door open & receive documents\"}]}";
+    Activity act;
+    Context app;
+    NotificationManager nm;
+
+    @Before
+    public void setUp() {
+        act = Robolectric.buildActivity(MainActivity.class).setup().get();
+        app = RuntimeEnvironment.getApplication();
+        nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+    }
+
+    Notification only() {
+        java.util.List<Notification> l = shadowOf(nm).getAllNotifications();
+        assertEquals("số thông báo", 1, l.size());
+        return l.get(0);
+    }
+
+    String title(Notification n) { return String.valueOf(n.extras.getCharSequence(Notification.EXTRA_TITLE)); }
+    String text(Notification n) { return String.valueOf(n.extras.getCharSequence(Notification.EXTRA_TEXT)); }
+
+    void press(Notification n, int i) {
+        Intent it = shadowOf(n.actions[i].actionIntent).getSavedIntent();
+        new StampReceiver().onReceive(app, it);
+    }
+
+    @Test
+    @Config(sdk = 34)
+    public void ghimHienThongBaoManHinhKhoa_va_GhiGio() throws Exception {
+        shadowOf((Application) app).grantPermissions("android.permission.POST_NOTIFICATIONS");
+        StampBridge b = new StampBridge(act);
+        b.pin(Q);
+        Notification n = only();
+        NotificationChannel ch = nm.getNotificationChannel("cxr_stamp");
+        assertNotNull("kênh thông báo", ch);
+        assertEquals("kênh hiện trên màn hình khoá", Notification.VISIBILITY_PUBLIC, ch.getLockscreenVisibility());
+        assertEquals("cxr_stamp", n.getChannelId());
+        assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility);
+        assertTrue("ghim (ongoing)", (n.flags & Notification.FLAG_ONGOING_EVENT) != 0);
+        assertEquals("⏱ Kế tiếp: 5. A/C chocked & coned", title(n));
+        assertEquals(3, n.actions.length);
+        assertEquals("⏱ Ghi giờ", n.actions[0].title.toString());
+        assertEquals("⏭ Bỏ qua", n.actions[1].title.toString());
+        assertEquals("✕ Tắt", n.actions[2].title.toString());
+        System.out.println("[34] Thông báo: " + title(n) + " | " + text(n));
+        // Bấm ⏱ Ghi giờ
+        press(n, 0);
+        n = only();
+        assertEquals("⏱ Kế tiếp: 6. Walk around check (see B)", title(n));
+        assertTrue(text(n).startsWith("Đã ghi 5. A/C chocked & coned: "));
+        System.out.println("[34] Sau khi bấm ⏱: " + title(n) + " | " + text(n));
+        // Bấm ⏭ Bỏ qua
+        press(n, 1);
+        n = only();
+        assertEquals("⏱ Kế tiếp: 7. Door open & receive documents", title(n));
+        // Web lấy giờ
+        JSONArray got = new JSONArray(b.take());
+        assertEquals(1, got.length());
+        JSONObject s = got.getJSONObject(0);
+        assertEquals("F1", s.getString("fid"));
+        assertEquals("fsags42.3", s.getString("tid"));
+        assertEquals("h5Start", s.getString("id"));
+        assertTrue(s.getString("time").matches("\\d{2}:\\d{2}"));
+        assertEquals("[]", b.take());
+        System.out.println("[34] Web nhận: " + got);
+        // Ghi dòng cuối → thông báo tự tắt
+        press(n, 0);
+        assertEquals(0, shadowOf(nm).getAllNotifications().size());
+        JSONObject st = new JSONObject(b.status());
+        System.out.println("[34] status(): " + st);
+        assertTrue(st.getBoolean("granted"));
+        assertTrue(st.getBoolean("enabled"));
+        assertEquals("", st.getString("err"));
+    }
+
+    @Test
+    @Config(sdk = 34)
+    public void tat_thiGhimLaiKhongHien_cho_denKhiGhimLai() throws Exception {
+        shadowOf((Application) app).grantPermissions("android.permission.POST_NOTIFICATIONS");
+        StampBridge b = new StampBridge(act);
+        b.pin(Q);
+        press(only(), 2); // ✕ Tắt
+        assertEquals(0, shadowOf(nm).getAllNotifications().size());
+        b.pin(Q.replace("L2", "L2 "));
+        assertEquals("đã tắt chuyến này → không hiện lại", 0, shadowOf(nm).getAllNotifications().size());
+        assertEquals("F1", new JSONObject(b.status()).getString("muted"));
+        b.unmute();
+        b.pin(Q);
+        assertEquals(1, shadowOf(nm).getAllNotifications().size());
+    }
+
+    @Test
+    @Config(sdk = 33)
+    public void android13_chuaCapQuyen_hoiQuyen_vaMoCaiDat() throws Exception {
+        StampBridge b = new StampBridge(act);
+        b.pin(Q);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        String[] asked = shadowOf(act).getLastRequestedPermission() == null ? null : shadowOf(act).getLastRequestedPermission().requestedPermissions;
+        assertNotNull("đã hỏi quyền thông báo", asked);
+        assertEquals("android.permission.POST_NOTIFICATIONS", asked[0]);
+        JSONObject st = new JSONObject(b.status());
+        System.out.println("[33] status() khi chưa cấp quyền: " + st);
+        assertFalse(st.getBoolean("granted"));
+        b.openSettings();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        Intent next = shadowOf(act).getNextStartedActivity();
+        assertNotNull("mở trang cài đặt thông báo", next);
+        assertEquals("android.settings.APP_NOTIFICATION_SETTINGS", next.getAction());
+        assertEquals(act.getPackageName(), next.getStringExtra("android.provider.extra.APP_PACKAGE"));
+        System.out.println("[33] openSettings() mở: " + next.getAction());
+    }
+
+    @Test
+    @Config(sdk = 26)
+    public void android8_vanHien() throws Exception {
+        StampBridge b = new StampBridge(act);
+        b.pin(Q);
+        Notification n = only();
+        assertEquals("⏱ Kế tiếp: 5. A/C chocked & coned", title(n));
+        assertTrue(new JSONObject(b.status()).getBoolean("granted"));
+        System.out.println("[26] Thông báo: " + title(n));
+    }
+}

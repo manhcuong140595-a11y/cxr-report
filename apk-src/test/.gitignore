@@ -1,0 +1,4 @@
+aar/
+target/
+src/main/java/vn/cuog/cxroffline/Stamp*.java
+src/test/resources/com/android/tools/test_config.properties

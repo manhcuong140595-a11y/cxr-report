@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="vn.cuog.cxroffline">
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <application>
+    <activity android:name=".MainActivity" android:exported="true"/>
+    <receiver android:name=".StampReceiver" android:exported="false"/>
+  </application>
+</manifest>
