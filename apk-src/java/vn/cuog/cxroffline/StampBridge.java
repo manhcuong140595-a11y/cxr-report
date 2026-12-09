@@ -57,6 +57,14 @@ public class StampBridge {
             o.put("hasQueue", p.contains("queue"));
             o.put("shownAt", p.getLong("shownAt", 0));
             o.put("err", p.getString("err", ""));
+            try {
+                Object ch = android.app.NotificationManager.class.getMethod("getNotificationChannel", String.class).invoke(Stamp.nm(a), Stamp.CH);
+                if (ch != null) {
+                    o.put("chImportance", ch.getClass().getMethod("getImportance").invoke(ch));
+                    o.put("chLock", ch.getClass().getMethod("getLockscreenVisibility").invoke(ch));
+                }
+            } catch (Exception ignored) {
+            }
             return o.toString();
         } catch (Exception e) {
             return "{\"v\":2,\"err\":\"status: " + e.getClass().getSimpleName() + "\"}";

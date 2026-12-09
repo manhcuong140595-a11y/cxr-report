@@ -55,10 +55,13 @@ public class StampTest {
         StampBridge b = new StampBridge(act);
         b.pin(Q);
         Notification n = only();
-        NotificationChannel ch = nm.getNotificationChannel("cxr_stamp");
+        NotificationChannel ch = nm.getNotificationChannel("cxr_stamp2");
         assertNotNull("kênh thông báo", ch);
         assertEquals("kênh hiện trên màn hình khoá", Notification.VISIBILITY_PUBLIC, ch.getLockscreenVisibility());
-        assertEquals("cxr_stamp", n.getChannelId());
+        assertEquals("cxr_stamp2", n.getChannelId());
+        assertEquals("mức thường (hiện trên màn hình khoá)", NotificationManager.IMPORTANCE_DEFAULT, ch.getImportance());
+        assertNull("không âm thanh", ch.getSound());
+        assertFalse("không rung", ch.shouldVibrate());
         assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility);
         assertTrue("ghim (ongoing)", (n.flags & Notification.FLAG_ONGOING_EVENT) != 0);
         assertEquals("⏱ Kế tiếp: 5. A/C chocked & coned", title(n));

@@ -1848,3 +1848,4 @@ body[data-theme] #timeQuick, #timeQuick { width: 100vw !important; max-width: 10
 #timeQuick .tq-lock { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: var(--md-surface-container, #eef2f8); font-size: 13px; }
 #timeQuick .tq-lock[hidden] { display: none; }
 #timeQuick .tq-lock small { color: #b3261e; }
+.build-tag { font-weight: 700; color: var(--md-primary, #1a5fd0); white-space: nowrap; }

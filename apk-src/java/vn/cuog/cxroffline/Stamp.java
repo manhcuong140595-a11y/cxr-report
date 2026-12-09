@@ -22,7 +22,8 @@ import java.util.Locale;
  * Không đọc/ghi dữ liệu chuyến bay trực tiếp — chỉ giữ hàng đợi và các giờ vừa bấm.
  */
 final class Stamp {
-    static final String CH = "cxr_stamp";
+    static final String CH = "cxr_stamp2"; // kênh mới: mức thường (không kêu) để hiện trên màn hình khoá
+    static final String CH_OLD = "cxr_stamp";
     static final int NID = 4207;
     static final String A_STAMP = "vn.cuog.cxroffline.STAMP";
     static final String A_SKIP = "vn.cuog.cxroffline.SKIP";
@@ -119,11 +120,18 @@ final class Stamp {
     static void ensureChannel(Context c) throws Exception {
         if (Build.VERSION.SDK_INT < 26) return;
         Class<?> chc = Class.forName("android.app.NotificationChannel");
+        NotificationManager m = nm(c);
+        // Kênh cũ ở mức "im lặng" (LOW) bị MagicOS/Android 15 ẩn khỏi màn hình khoá → xoá.
+        try { NotificationManager.class.getMethod("deleteNotificationChannel", String.class).invoke(m, CH_OLD); } catch (Exception ignored) { }
+        // IMPORTANCE_DEFAULT (3) nhưng không âm thanh, không rung → vẫn hiện trên màn hình khoá, không làm phiền.
         Object ch = chc.getConstructor(String.class, CharSequence.class, int.class)
-                .newInstance(CH, "Ghi giờ nhanh (màn hình khoá)", 2 /* IMPORTANCE_LOW: không kêu */);
+                .newInstance(CH, "Ghi giờ nhanh (màn hình khoá)", 3);
+        chc.getMethod("setSound", android.net.Uri.class, android.media.AudioAttributes.class).invoke(ch, null, null);
+        chc.getMethod("enableVibration", boolean.class).invoke(ch, false);
         chc.getMethod("setLockscreenVisibility", int.class).invoke(ch, Notification.VISIBILITY_PUBLIC);
         chc.getMethod("setShowBadge", boolean.class).invoke(ch, false);
-        NotificationManager.class.getMethod("createNotificationChannel", chc).invoke(nm(c), ch);
+        chc.getMethod("setDescription", String.class).invoke(ch, "Nút ⏱ Ghi giờ cho dòng Time check kế tiếp, dùng được khi máy đang khoá");
+        NotificationManager.class.getMethod("createNotificationChannel", chc).invoke(m, ch);
     }
 
     static PendingIntent bc(Context c, String action, int code) {

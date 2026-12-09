@@ -1,3 +1,5 @@
+// Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
+window.CXR_BUILD = "0.46 · khoa3 · #80";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -408,7 +410,7 @@
     const recent = sortFlights(flights).slice(0, selecting ? flights.length : 8);
     const todayCount = flights.filter((x) => x.date === today()).length;
     $("content").innerHTML =
-      `<section class="mobile-welcome"><small>CXR · FLIGHT REPORT</small><h1>Sẵn sàng cho chuyến bay tiếp theo</h1><div class="welcome-stats"><span><b>${todayCount}</b> chuyến hôm nay</span><span><b>${flights.length}</b> hồ sơ</span></div></section><div class="mobile-section-title"><h2>Chuyến bay</h2><button id="allFlights" class="text-btn">Xem tất cả</button></div>${table(recent)}<p class="offline-pill"><span class="dot"></span>Offline · 0.46 · Dữ liệu lưu trên điện thoại này</p><button id="createFlight" class="m3-fab">${icon("add")}<span>Tạo chuyến bay</span></button>`;
+      `<section class="mobile-welcome"><small>CXR · FLIGHT REPORT</small><h1>Sẵn sàng cho chuyến bay tiếp theo</h1><div class="welcome-stats"><span><b>${todayCount}</b> chuyến hôm nay</span><span><b>${flights.length}</b> hồ sơ</span></div></section><div class="mobile-section-title"><h2>Chuyến bay</h2><button id="allFlights" class="text-btn">Xem tất cả</button></div>${table(recent)}<p class="offline-pill"><span class="dot"></span>Offline · <b class="build-tag">${escape(window.CXR_BUILD || "0.46")}</b> · Dữ liệu lưu trên điện thoại này</p><button id="createFlight" class="m3-fab">${icon("add")}<span>Tạo chuyến bay</span></button>`;
     $("createFlight").onclick = () => openEditor();
     $("allFlights").onclick = () => {
       go("myflight");
@@ -1194,7 +1196,7 @@
     d.className = "m3-sheet";
     document.body.appendChild(d);
     d.innerHTML = `<div class="sheet-handle"></div><h2>Nhập nhanh giờ · ${escape(templateId.replace("fsags", ""))}</h2>
-      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại. Giờ nhập xong được <b>tự lưu</b>.</p>
+      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại. Giờ nhập xong được <b>tự lưu</b>. <span class="build-tag">Bản ${escape(window.CXR_BUILD || "")}</span></p>
       <div class="tq-head"><span></span><span>Start</span><span>Finish</span></div>
       <div class="tq-list">${rows}</div>
       <p class="tq-err" hidden></p>
@@ -1285,6 +1287,7 @@
       const left = stampItems(active(), templateId).length;
       let msg, btn = "";
       if (st.granted === false || st.enabled === false) { msg = "Chưa được phép hiện thông báo"; btn = `<button type="button" class="text-btn" data-tql="perm">Bật thông báo</button>`; }
+      else if ((st.chImportance !== undefined && st.chImportance < 3) || (st.chLock !== undefined && st.chLock !== 1)) { msg = "Thông báo đang bị ẩn/im lặng trên màn hình khoá"; btn = `<button type="button" class="text-btn" data-tql="perm">Sửa cài đặt</button>`; }
       else if (st.muted && st.muted === active()?.id) { msg = "Đã tắt cho chuyến này"; btn = `<button type="button" class="text-btn" data-tql="pin">Ghim lại</button>`; }
       else if (!left) msg = "Đã đủ giờ, không cần ghim";
       else msg = `Đang ghim · còn ${left} ô` + (st.shownAt ? "" : " (chưa hiện được)");
