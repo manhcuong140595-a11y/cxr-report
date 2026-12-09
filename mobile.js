@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · khoa3 · #80";
+window.CXR_BUILD = "0.46 · khoa4 · #80";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -1196,7 +1196,7 @@ window.CXR_BUILD = "0.46 · khoa3 · #80";
     d.className = "m3-sheet";
     document.body.appendChild(d);
     d.innerHTML = `<div class="sheet-handle"></div><h2>Nhập nhanh giờ · ${escape(templateId.replace("fsags", ""))}</h2>
-      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại. Giờ nhập xong được <b>tự lưu</b>. <span class="build-tag">Bản ${escape(window.CXR_BUILD || "")}</span></p>
+      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại. Giờ nhập xong được <b>tự lưu</b>.</p>
       <div class="tq-head"><span></span><span>Start</span><span>Finish</span></div>
       <div class="tq-list">${rows}</div>
       <p class="tq-err" hidden></p>
