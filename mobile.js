@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · khoa5 · #81";
+window.CXR_BUILD = "0.46 · khoa6 · #81";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -1132,21 +1132,40 @@ window.CXR_BUILD = "0.46 · khoa5 · #81";
       // 1) Lấy giờ đã bấm trên màn hình khoá → lưu vào đúng chuyến/mẫu/ô.
       let got = [];
       try { got = JSON.parse(STAMP.take() || "[]"); } catch {}
+      // Giờ chưa áp dụng được (chuyến chưa tải xong / lỗi lưu) được giữ lại trên máy để thử lại, không bao giờ bỏ.
+      const KEEP = "cxrStampPending";
+      try { got = [...JSON.parse(localStorage.getItem(KEEP) || "[]"), ...got]; localStorage.setItem(KEEP, JSON.stringify(got)); } catch {}
+      if (got.length && (typeof sessionUser === "undefined" || !sessionUser || !flights.length)) return;
+      const left = [];
       if (got.length) {
         const byFlight = {};
         for (const s of got) (byFlight[s.fid] ||= []).push(s);
         for (const [fid, list] of Object.entries(byFlight)) {
           const f = flights.find((x) => x.id === fid);
-          if (!f) continue;
+          if (!f) { left.push(...list); continue; }
           const values = { ...f.values }, done = { ...f.completedForms };
           for (const s of list) {
             values[s.tid] = { ...values[s.tid], [s.id]: s.time };
             delete done[s.tid];
           }
-          await saveFlight({ ...f, values, completedForms: done }, "Ghi giờ từ màn hình khoá", false);
+          try {
+            await saveFlight({ ...f, values, completedForms: done }, "Ghi giờ từ màn hình khoá", false);
+          } catch (e) { left.push(...list); continue; }
+          // Bảng ⚡ Nhanh đang mở → cập nhật các ô chưa sửa tay để thấy ngay giờ vừa ghi.
+          const sheet = document.getElementById("timeQuick");
+          if (sheet?.open && f.id === active()?.id)
+            for (const st of list) {
+              if (st.tid !== templateId) continue;
+              const i = sheet.querySelector(`[data-tq="${st.id}"]`);
+              if (i && document.activeElement !== i && i.value.trim() === (i.dataset.orig ?? "")) { i.value = st.time; i.dataset.orig = st.time; }
+            }
         }
-        if (document.body.classList.contains("mobile-form-open") && !input) render();
-        notice(`ĐÃ NHẬN ${got.length} GIỜ GHI TỪ MÀN HÌNH KHOÁ`);
+        try { localStorage.setItem(KEEP, JSON.stringify(left)); } catch {}
+        const n = got.length - left.length;
+        if (n) {
+          if (document.body.classList.contains("mobile-form-open") && !input) render();
+          notice(`ĐÃ NHẬN ${n} GIỜ GHI TỪ MÀN HÌNH KHOÁ`);
+        }
       }
       // 2) Ghim danh sách ô còn trống của chuyến 42.x đang mở.
       const f = active();
@@ -1181,7 +1200,7 @@ window.CXR_BUILD = "0.46 · khoa5 · #81";
     const label = (t) => (templateId === "fsags42.1" ? t.replace("Check latest LIR / Checkin closed", "Checkin closed") : t.replace("Check latest LIR / Checkin closed", "Check latest LIR before loading"));
     const cell = (fl) =>
       fl
-        ? `<span class="tq-cell"><input data-tq="${fl.id}" inputmode="numeric" maxlength="5" placeholder="--:--" value="${escape(String(formValue(f, fl) || ""))}"><button type="button" class="tq-now" data-now="${fl.id}" aria-label="Giờ hiện tại">⏱</button></span>`
+        ? `<span class="tq-cell"><input data-tq="${fl.id}" data-orig="${escape(String(formValue(f, fl) || ""))}" inputmode="numeric" maxlength="5" placeholder="--:--" value="${escape(String(formValue(f, fl) || ""))}"><button type="button" class="tq-now" data-now="${fl.id}" aria-label="Giờ hiện tại">⏱</button></span>`
         : `<span class="tq-cell tq-empty"></span>`;
     const rows = ROWS_42.map(([t, a, b]) => {
       if (a === null && b === undefined) return `<div class="tq-sec">${t}</div>`;
@@ -1226,7 +1245,8 @@ window.CXR_BUILD = "0.46 · khoa5 · #81";
       d.querySelectorAll("[data-tq]").forEach((i) => {
         const fl = fields.find((x) => x.id === i.dataset.tq), old = String(cur?.values?.[templateId]?.[fl.id] ?? formValue(cur, fl) ?? "");
         let v = i.value.trim();
-        if (v === old) return;
+        // Chỉ lưu ô người dùng sửa TRONG bảng (so với lúc mở / lần lưu trước) → không xoá giờ ghi từ màn hình khoá.
+        if (v === (i.dataset.orig ?? "") || v === old) return;
         if (v && v !== "N/A") {
           if (!/^\d{2}:\d{2}$/.test(v)) { if (strict || v.replace(/\D/g, "").length >= 4) { i.classList.add("bad"); bad++; } return; } // đang gõ dở → chưa lưu (bấm Xong thì báo)
           try { v = normalizedTime(v); } catch { i.classList.add("bad"); bad++; return; }
@@ -1243,6 +1263,7 @@ window.CXR_BUILD = "0.46 · khoa5 · #81";
         const completedForms = { ...cur.completedForms };
         delete completedForms[templateId];
         await saveFlight({ ...cur, values: { ...cur.values, [templateId]: { ...cur.values?.[templateId], ...up } }, completedForms }, "Nhập nhanh giờ " + templateId, false);
+        for (const [id, v] of Object.entries(up)) { const i = d.querySelector(`[data-tq="${id}"]`); if (i) i.dataset.orig = v; }
         dirty = true;
         status.hidden = false;
         status.classList.add("ok");
