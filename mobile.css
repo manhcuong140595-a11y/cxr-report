@@ -1844,3 +1844,4 @@ body[data-theme] #timeQuick, #timeQuick { width: 100vw !important; max-width: 10
   #timeQuick .tq-head, #timeQuick .tq-row { grid-template-columns: minmax(0, 1fr) 150px 150px; gap: 10px; }
   #timeQuick .tq-lbl { font-size: 15px; }
 }
+#timeQuick .tq-err.ok { color: #1b7a3a; }

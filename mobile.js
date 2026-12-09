@@ -1125,11 +1125,11 @@
     d.className = "m3-sheet";
     document.body.appendChild(d);
     d.innerHTML = `<div class="sheet-handle"></div><h2>Nhập nhanh giờ · ${escape(templateId.replace("fsags", ""))}</h2>
-      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại.</p>
+      <p class="tq-hint">Gõ 4 số (0935) hoặc bấm ⏱ để lấy giờ hiện tại. Giờ nhập xong được <b>tự lưu</b>.</p>
       <div class="tq-head"><span></span><span>Start</span><span>Finish</span></div>
       <div class="tq-list">${rows}</div>
       <p class="tq-err" hidden></p>
-      <div class="dialog-actions"><button type="button" class="text-btn" data-tqa="x">Bỏ qua</button><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>`;
+      <div class="dialog-actions"><button type="button" class="text-btn" data-tqa="x">Đóng</button><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>`;
     const fmt = (i) => {
       const v = i.value.replace(/\D/g, "").slice(0, 4);
       i.value = v.length >= 3 ? v.slice(0, 2) + ":" + v.slice(2) : v;
@@ -1145,34 +1145,69 @@
         }
       });
     });
+    // Tự lưu: mỗi ô giờ hợp lệ được lưu ngay (không cần bấm Xong) → quên đóng / bấm Back / tắt app vẫn còn dữ liệu.
+    const status = d.querySelector(".tq-err");
+    let saving = Promise.resolve(), timer = 0, dirty = false;
+    const collect = (strict = false) => {
+      const cur = active(), up = {};
+      let bad = 0;
+      d.querySelectorAll("[data-tq]").forEach((i) => {
+        const fl = fields.find((x) => x.id === i.dataset.tq), old = String(cur?.values?.[templateId]?.[fl.id] ?? formValue(cur, fl) ?? "");
+        let v = i.value.trim();
+        if (v === old) return;
+        if (v && v !== "N/A") {
+          if (!/^\d{2}:\d{2}$/.test(v)) { if (strict || v.replace(/\D/g, "").length >= 4) { i.classList.add("bad"); bad++; } return; } // đang gõ dở → chưa lưu (bấm Xong thì báo)
+          try { v = normalizedTime(v); } catch { i.classList.add("bad"); bad++; return; }
+        }
+        up[fl.id] = v;
+      });
+      return { cur, up, bad };
+    };
+    const persist = () => {
+      clearTimeout(timer);
+      saving = saving.then(async () => {
+        const { cur, up } = collect();
+        if (!cur || !Object.keys(up).length) return;
+        const completedForms = { ...cur.completedForms };
+        delete completedForms[templateId];
+        await saveFlight({ ...cur, values: { ...cur.values, [templateId]: { ...cur.values?.[templateId], ...up } }, completedForms }, "Nhập nhanh giờ " + templateId, false);
+        dirty = true;
+        status.hidden = false;
+        status.classList.add("ok");
+        status.textContent = "Đã tự lưu ✓";
+      }).catch((e) => { status.hidden = false; status.classList.remove("ok"); status.textContent = "CHƯA LƯU: " + e.message; });
+      return saving;
+    };
+    const later = () => { clearTimeout(timer); timer = setTimeout(persist, 400); };
+    d.querySelectorAll("[data-tq]").forEach((i) => {
+      i.addEventListener("input", later);
+      i.addEventListener("blur", persist);
+    });
+    const onHide = () => { if (document.visibilityState === "hidden") persist(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", persist);
     d.onclick = (e) => {
       const now = e.target.closest("[data-now]")?.dataset.now;
       if (now) {
         const i = d.querySelector(`[data-tq="${now}"]`);
         i.value = nowHM();
         i.classList.remove("bad");
+        persist();
       }
     };
+    // Đóng bằng bất kỳ cách nào (Xong, Đóng, nút Back, phím Esc) → lưu nốt rồi cập nhật lên giấy.
+    d.addEventListener("close", async () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", persist);
+      await persist();
+      if (dirty) render();
+      d.remove();
+    });
     d.querySelector('[data-tqa="x"]').onclick = () => d.close();
     d.querySelector('[data-tqa="ok"]').onclick = async () => {
-      const cur = active(), up = {};
-      let bad = 0;
-      d.querySelectorAll("[data-tq]").forEach((i) => {
-        const fl = fields.find((x) => x.id === i.dataset.tq), old = String(formValue(cur, fl) || "");
-        let v = i.value.trim();
-        if (v === old) return;
-        if (v && v !== "N/A") {
-          try { v = normalizedTime(v); } catch { i.classList.add("bad"); bad++; return; }
-        }
-        up[fl.id] = v;
-      });
-      const err = d.querySelector(".tq-err");
-      if (bad) { err.hidden = false; err.textContent = `Có ${bad} ô giờ chưa đúng (00:00 – 23:59).`; return; }
+      const { bad } = collect(true);
+      if (bad) { status.hidden = false; status.classList.remove("ok"); status.textContent = `Có ${bad} ô giờ chưa đúng (00:00 – 23:59) — sửa lại hoặc xoá ô đó.`; return; }
       d.close();
-      if (!Object.keys(up).length) return;
-      const completedForms = { ...cur.completedForms };
-      delete completedForms[templateId];
-      await saveFlight({ ...cur, values: { ...cur.values, [templateId]: { ...cur.values?.[templateId], ...up } }, completedForms }, "Nhập nhanh giờ " + templateId, true);
     };
     d.showModal();
   }
