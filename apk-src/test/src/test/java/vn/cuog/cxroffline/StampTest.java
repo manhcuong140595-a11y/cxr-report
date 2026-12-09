@@ -45,9 +45,9 @@ public class StampTest {
     String title(Notification n) { return String.valueOf(n.extras.getCharSequence(Notification.EXTRA_TITLE)); }
     String text(Notification n) { return String.valueOf(n.extras.getCharSequence(Notification.EXTRA_TEXT)); }
 
+    /** Bấm nút trên banner màu: 0 = Ghi, 1 = Bỏ qua, 2 = Tắt (cùng Intent mà RemoteViews gửi tới StampReceiver). */
     void press(Notification n, int i) {
-        Intent it = shadowOf(n.actions[i].actionIntent).getSavedIntent();
-        new StampReceiver().onReceive(app, it);
+        new StampReceiver().onReceive(app, new Intent(new String[] {Stamp.A_STAMP, Stamp.A_SKIP, Stamp.A_OFF}[i]));
     }
 
     @Test
@@ -67,10 +67,9 @@ public class StampTest {
         assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility);
         assertTrue("ghim (ongoing)", (n.flags & Notification.FLAG_ONGOING_EVENT) != 0);
         assertEquals("5. A/C chocked & coned", title(n));
-        assertEquals(3, n.actions.length);
-        assertEquals("⏱ Ghi giờ", n.actions[0].title.toString());
-        assertEquals("⏭ Bỏ qua", n.actions[1].title.toString());
-        assertEquals("✕ Tắt", n.actions[2].title.toString());
+        assertNotNull("banner màu thu gọn", n.contentView);
+        assertNotNull("banner màu mở rộng", n.bigContentView);
+        assertEquals("không lặp nút hệ thống dưới thẻ màu", 0, n.actions == null ? 0 : n.actions.length);
         System.out.println("[34] Thông báo: " + title(n) + " | " + text(n));
         // Bấm ⏱ Ghi giờ
         press(n, 0);
@@ -158,8 +157,7 @@ public class StampTest {
         Notification n = only();
         Intent content = shadowOf(n.contentIntent).getSavedIntent();
         assertEquals("chạm thông báo → ô ghi giờ (không vào app chính)", StampActivity.class.getName(), content.getComponent().getClassName());
-        for (Notification.Action a : n.actions) assertFalse("nút " + a.title + " không cần mở khoá", a.isAuthenticationRequired());
-        System.out.println("[34] Chạm thông báo mở: " + content.getComponent().getShortClassName() + " | các nút cần mở khoá? " + n.actions[0].isAuthenticationRequired());
+        System.out.println("[34] Chạm thông báo mở: " + content.getComponent().getShortClassName());
         // Mở ô ghi giờ (bản gọn), bấm nút to "⏱ Ghi HH:MM"
         StampActivity sa = Robolectric.buildActivity(StampActivity.class, content).setup().get();
         assertEquals("5. A/C chocked & coned", sa.title.getText().toString());
@@ -178,6 +176,18 @@ public class StampTest {
         assertEquals("thông báo cập nhật theo", "6. Walk around check (see B)", title(only()));
     }
 
+    void render(android.widget.RemoteViews rv, String path) throws Exception {
+        android.widget.FrameLayout host = new android.widget.FrameLayout(act);
+        host.addView(rv.apply(act, host));
+        host.measure(android.view.View.MeasureSpec.makeMeasureSpec(984, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+        host.layout(0, 0, host.getMeasuredWidth(), host.getMeasuredHeight());
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(host.getMeasuredWidth(), host.getMeasuredHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(bm);
+        cv.drawColor(0xFFF2F4F8);
+        host.draw(cv);
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(path)) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
+    }
+
     @Test
     @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
     public void bannerThuGon_coNutGhiVaBoQua() throws Exception {
@@ -186,8 +196,8 @@ public class StampTest {
         Notification n = only();
         assertEquals("11. Cabin cleaning", title(n));
         assertTrue(text(n), text(n).startsWith("Start · còn 2 · VJ221/VJ789"));
-        int[] compact = n.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS);
-        assertArrayEquals("nút hiện trên banner thu gọn", new int[] {0, 1}, compact);
+        render(n.contentView, "/tmp/banner-own.png");
+        render(n.bigContentView, "/tmp/banner-big.png");
         android.widget.RemoteViews rv = Notification.Builder.recoverBuilder(act, n).createContentView();
         android.widget.FrameLayout host = new android.widget.FrameLayout(act);
         android.view.View v = rv.apply(act, host);

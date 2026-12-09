@@ -155,6 +155,43 @@ final class Stamp {
         return k > 0 ? new String[] {label.substring(0, k), label.substring(k + 3) + " · "} : new String[] {label, ""};
     }
 
+    /** Id tài nguyên theo tên (layout/thẻ màu nằm trong res/ của APK, dựng bằng apk-src/build-res.sh). */
+    static int rid(Context c, String name, String type) {
+        return c.getResources().getIdentifier(name, type, c.getPackageName());
+    }
+
+    /** Banner màu (gradient xanh → tím) với nút Ghi / Bỏ qua ngay trên banner thu gọn. false = không dùng được → dự phòng. */
+    static boolean colorful(Context c, Notification.Builder b, String title, String sub, String last) {
+        if (Build.VERSION.SDK_INT < 24) return false;
+        int small = rid(c, "stamp_small", "layout"), big = rid(c, "stamp_big", "layout");
+        int tId = rid(c, "st_title", "id"), sId = rid(c, "st_sub", "id"), gId = rid(c, "st_stamp", "id"), kId = rid(c, "st_skip", "id"), oId = rid(c, "st_off", "id");
+        if (small == 0 || big == 0 || tId == 0 || sId == 0 || gId == 0 || kId == 0 || oId == 0) return false;
+        try {
+            android.widget.RemoteViews s = new android.widget.RemoteViews(c.getPackageName(), small);
+            s.setTextViewText(tId, title);
+            s.setTextViewText(sId, sub);
+            s.setOnClickPendingIntent(gId, bc(c, A_STAMP, 1));
+            s.setOnClickPendingIntent(kId, bc(c, A_SKIP, 2));
+            android.widget.RemoteViews l = new android.widget.RemoteViews(c.getPackageName(), big);
+            l.setTextViewText(tId, title);
+            l.setTextViewText(sId, sub + (last.isEmpty() ? "" : "\n" + last));
+            l.setOnClickPendingIntent(gId, bc(c, A_STAMP, 1));
+            l.setOnClickPendingIntent(kId, bc(c, A_SKIP, 2));
+            l.setOnClickPendingIntent(oId, bc(c, A_OFF, 3));
+            Class<?> st = Class.forName("android.app.Notification$DecoratedCustomViewStyle");
+            b.setStyle((Notification.Style) st.newInstance());
+            Class<?> rv = android.widget.RemoteViews.class;
+            Notification.Builder.class.getMethod("setCustomContentView", rv).invoke(b, s);
+            Notification.Builder.class.getMethod("setCustomBigContentView", rv).invoke(b, l);
+            Notification.Builder.class.getMethod("setCustomHeadsUpContentView", rv).invoke(b, s);
+            b.setColor(0xFF1565E8);
+            return true;
+        } catch (Exception e) {
+            err(c, "colorful", e);
+            return false;
+        }
+    }
+
     @SuppressWarnings("deprecation")
     static void show(Context c) {
         try {
@@ -182,13 +219,15 @@ final class Stamp {
                     // Bấm thân thông báo → ô ghi giờ nhỏ hiện ngay trên màn hình khoá (không cần mở khoá).
                     .setContentIntent(PendingIntent.getActivity(c, 0,
                             new Intent(c, StampActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                            PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE))
-                    // Kiểu "thanh điều khiển" (như trình phát nhạc): nút Ghi giờ + Bỏ qua hiện ngay trên banner thu gọn,
-                    // không cần kéo/nhấp đúp. Không gắn MediaSession → không chiếm thẻ nhạc của app khác.
-                    .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1))
-                    .addAction(action(android.R.drawable.ic_lock_idle_alarm, "⏱ Ghi giờ", bc(c, A_STAMP, 1)))
-                    .addAction(action(android.R.drawable.ic_media_next, "⏭ Bỏ qua", bc(c, A_SKIP, 2)))
-                    .addAction(action(android.R.drawable.ic_menu_close_clear_cancel, "✕ Tắt", bc(c, A_OFF, 3)));
+                            PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
+            String sub = lb[1] + "còn " + (items.length() - idx) + " · " + flight + " · " + tpl;
+            if (!colorful(c, b, lb[0], sub, last)) {
+                // Dự phòng (Android < 7 hoặc thiếu layout): kiểu "thanh điều khiển", nút hiện ngay trên banner thu gọn.
+                b.setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1))
+                        .addAction(action(android.R.drawable.ic_lock_idle_alarm, "⏱ Ghi giờ", bc(c, A_STAMP, 1)))
+                        .addAction(action(android.R.drawable.ic_media_next, "⏭ Bỏ qua", bc(c, A_SKIP, 2)))
+                        .addAction(action(android.R.drawable.ic_menu_close_clear_cancel, "✕ Tắt", bc(c, A_OFF, 3)));
+            }
             nm(c).notify(NID, b.build());
             sp(c).edit().putLong("shownAt", System.currentTimeMillis()).remove("err").apply();
         } catch (Exception e) {
