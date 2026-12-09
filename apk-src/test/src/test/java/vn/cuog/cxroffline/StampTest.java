@@ -66,7 +66,7 @@ public class StampTest {
         assertFalse("không rung", ch.shouldVibrate());
         assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility);
         assertTrue("ghim (ongoing)", (n.flags & Notification.FLAG_ONGOING_EVENT) != 0);
-        assertEquals("⏱ Kế tiếp: 5. A/C chocked & coned", title(n));
+        assertEquals("5. A/C chocked & coned", title(n));
         assertEquals(3, n.actions.length);
         assertEquals("⏱ Ghi giờ", n.actions[0].title.toString());
         assertEquals("⏭ Bỏ qua", n.actions[1].title.toString());
@@ -75,13 +75,13 @@ public class StampTest {
         // Bấm ⏱ Ghi giờ
         press(n, 0);
         n = only();
-        assertEquals("⏱ Kế tiếp: 6. Walk around check (see B)", title(n));
-        assertTrue(text(n).startsWith("Đã ghi 5. A/C chocked & coned: "));
+        assertEquals("6. Walk around check (see B)", title(n));
+        assertTrue(text(n), text(n).contains("Đã ghi 5. A/C chocked & coned: "));
         System.out.println("[34] Sau khi bấm ⏱: " + title(n) + " | " + text(n));
         // Bấm ⏭ Bỏ qua
         press(n, 1);
         n = only();
-        assertEquals("⏱ Kế tiếp: 7. Door open & receive documents", title(n));
+        assertEquals("7. Door open & receive documents", title(n));
         // Web lấy giờ
         JSONArray got = new JSONArray(b.take());
         assertEquals(1, got.length());
@@ -145,7 +145,7 @@ public class StampTest {
         StampBridge b = new StampBridge(act);
         b.pin(Q);
         Notification n = only();
-        assertEquals("⏱ Kế tiếp: 5. A/C chocked & coned", title(n));
+        assertEquals("5. A/C chocked & coned", title(n));
         assertTrue(new JSONObject(b.status()).getBoolean("granted"));
         System.out.println("[26] Thông báo: " + title(n));
     }
@@ -175,6 +175,31 @@ public class StampTest {
         System.out.println("[34] Ô ghi giờ gọn: " + sa.title.getText() + " | " + sa.stamp.getText() + " | " + sa.info.getText());
         JSONArray got = new JSONArray(b.take());
         assertEquals("h5Start", got.getJSONObject(0).getString("id"));
-        assertEquals("thông báo cập nhật theo", "⏱ Kế tiếp: 6. Walk around check (see B)", title(only()));
+        assertEquals("thông báo cập nhật theo", "6. Walk around check (see B)", title(only()));
+    }
+
+    @Test
+    @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
+    public void bannerThuGon_coNutGhiVaBoQua() throws Exception {
+        shadowOf((Application) app).grantPermissions("android.permission.POST_NOTIFICATIONS");
+        new StampBridge(act).pin("{\"fid\":\"F1\",\"tid\":\"fsags42.3\",\"flight\":\"VJ221/VJ789\",\"items\":[{\"id\":\"h11Start\",\"label\":\"11. Cabin cleaning · Start\"},{\"id\":\"h11End\",\"label\":\"11. Cabin cleaning · Finish\"}]}");
+        Notification n = only();
+        assertEquals("11. Cabin cleaning", title(n));
+        assertTrue(text(n), text(n).startsWith("Start · còn 2 · VJ221/VJ789"));
+        int[] compact = n.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS);
+        assertArrayEquals("nút hiện trên banner thu gọn", new int[] {0, 1}, compact);
+        android.widget.RemoteViews rv = Notification.Builder.recoverBuilder(act, n).createContentView();
+        android.widget.FrameLayout host = new android.widget.FrameLayout(act);
+        android.view.View v = rv.apply(act, host);
+        host.addView(v);
+        int w = 1080 - 2 * 48;
+        host.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+        host.layout(0, 0, host.getMeasuredWidth(), host.getMeasuredHeight());
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(host.getMeasuredWidth(), host.getMeasuredHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas cv = new android.graphics.Canvas(bm);
+        cv.drawColor(0xFFF2F4F8);
+        host.draw(cv);
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream("/tmp/banner.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
+        System.out.println("[34] Banner: " + title(n) + " | " + text(n) + " | " + bm.getWidth() + "x" + bm.getHeight());
     }
 }

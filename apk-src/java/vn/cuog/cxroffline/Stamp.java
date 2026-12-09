@@ -149,6 +149,12 @@ final class Stamp {
         return ab.build();
     }
 
+    /** "11. Cabin cleaning · Start" → tiêu đề "11. Cabin cleaning", dòng dưới bắt đầu bằng "Start" (banner thu gọn hẹp vì có 2 nút). */
+    static String[] split(String label) {
+        int k = label.lastIndexOf(" · ");
+        return k > 0 ? new String[] {label.substring(0, k), label.substring(k + 3) + " · "} : new String[] {label, ""};
+    }
+
     @SuppressWarnings("deprecation")
     static void show(Context c) {
         try {
@@ -161,13 +167,13 @@ final class Stamp {
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? (Notification.Builder) Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, CH)
                     : new Notification.Builder(c);
-            String label = items.getJSONObject(idx).optString("label");
+            String[] lb = split(items.getJSONObject(idx).optString("label"));
             String last = p.getString("last", "");
             String flight = q.optString("flight");
             String tpl = q.optString("tid").replace("fsags", "");
             b.setSmallIcon(android.R.drawable.ic_menu_recent_history)
-                    .setContentTitle("⏱ Kế tiếp: " + label)
-                    .setContentText((last.isEmpty() ? "" : last + " · ") + flight + " · " + tpl + " · còn " + (items.length() - idx) + " ô")
+                    .setContentTitle(lb[0])
+                    .setContentText(lb[1] + "còn " + (items.length() - idx) + " · " + flight + " · " + tpl + (last.isEmpty() ? "" : " · " + last))
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setShowWhen(false)
@@ -177,8 +183,10 @@ final class Stamp {
                     .setContentIntent(PendingIntent.getActivity(c, 0,
                             new Intent(c, StampActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                             PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE))
-                    .setStyle(new Notification.BigTextStyle().bigText((last.isEmpty() ? "" : last + "\n") + "Bấm ⏱ Ghi giờ, hoặc chạm vào đây để mở ô ghi giờ."))
-                    .addAction(action(android.R.drawable.ic_menu_recent_history, "⏱ Ghi giờ", bc(c, A_STAMP, 1)))
+                    // Kiểu "thanh điều khiển" (như trình phát nhạc): nút Ghi giờ + Bỏ qua hiện ngay trên banner thu gọn,
+                    // không cần kéo/nhấp đúp. Không gắn MediaSession → không chiếm thẻ nhạc của app khác.
+                    .setStyle(new Notification.MediaStyle().setShowActionsInCompactView(0, 1))
+                    .addAction(action(android.R.drawable.ic_lock_idle_alarm, "⏱ Ghi giờ", bc(c, A_STAMP, 1)))
                     .addAction(action(android.R.drawable.ic_media_next, "⏭ Bỏ qua", bc(c, A_SKIP, 2)))
                     .addAction(action(android.R.drawable.ic_menu_close_clear_cancel, "✕ Tắt", bc(c, A_OFF, 3)));
             nm(c).notify(NID, b.build());
