@@ -1100,6 +1100,75 @@
   ];
   const TIME_QUICK = { "fsags42.3": "", "fsags42.1": "f421_" };
   const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  // ---------- Màn hình khoá (APK Android): thông báo ghim "⏱ Ghi giờ" cho dòng kế tiếp ----------
+  // Web gửi danh sách ô giờ còn trống của chuyến 42.x đang mở → Android ghim thông báo.
+  // Bấm ⏱ trên màn hình khoá → Android ghi giờ vào hàng chờ; mở app → web lấy về và lưu vào chuyến.
+  const STAMP = window.CXRStamp;
+  function stampItems(f, tid) {
+    const pre = TIME_QUICK[tid];
+    if (pre === undefined || !f) return [];
+    const list = formFields(tid), items = [];
+    const lbl = (t) => (tid === "fsags42.1" ? t.replace("Check latest LIR / Checkin closed", "Checkin closed") : t.replace("Check latest LIR / Checkin closed", "Check latest LIR"));
+    for (const [t, a, b] of ROWS_42) {
+      if (a === null && b === undefined) continue;
+      [[a, "Start"], [b, "Finish"]].forEach(([id, side], k) => {
+        const fl = id && list.find((x) => x.id === pre + id);
+        if (!fl || /Locked/i.test(fl.type)) return;
+        const v = f.values?.[tid]?.[fl.id];
+        if (v !== undefined && v !== "") return; // đã có giờ (hoặc N/A) → bỏ
+        const both = a && b && list.some((x) => x.id === pre + a) && list.some((x) => x.id === pre + b);
+        items.push({ id: fl.id, label: lbl(t) + (both ? " · " + side : "") });
+      });
+    }
+    return items;
+  }
+  let stampLastPin = "", stampBusy = false;
+  async function stampSync() {
+    if (!STAMP || stampBusy) return;
+    stampBusy = true;
+    try {
+      // 1) Lấy giờ đã bấm trên màn hình khoá → lưu vào đúng chuyến/mẫu/ô.
+      let got = [];
+      try { got = JSON.parse(STAMP.take() || "[]"); } catch {}
+      if (got.length) {
+        const byFlight = {};
+        for (const s of got) (byFlight[s.fid] ||= []).push(s);
+        for (const [fid, list] of Object.entries(byFlight)) {
+          const f = flights.find((x) => x.id === fid);
+          if (!f) continue;
+          const values = { ...f.values }, done = { ...f.completedForms };
+          for (const s of list) {
+            values[s.tid] = { ...values[s.tid], [s.id]: s.time };
+            delete done[s.tid];
+          }
+          await saveFlight({ ...f, values, completedForms: done }, "Ghi giờ từ màn hình khoá", false);
+        }
+        if (document.body.classList.contains("mobile-form-open") && !input) render();
+        notice(`ĐÃ NHẬN ${got.length} GIỜ GHI TỪ MÀN HÌNH KHOÁ`);
+      }
+      // 2) Ghim danh sách ô còn trống của chuyến 42.x đang mở.
+      const f = active();
+      if (document.body.classList.contains("mobile-form-open") && f && canEdit(f) && TIME_QUICK[templateId] !== undefined) {
+        const items = stampItems(f, templateId);
+        const json = JSON.stringify({ fid: f.id, tid: templateId, flight: f.flight || "", items });
+        if (json !== stampLastPin) {
+          stampLastPin = json;
+          if (items.length) STAMP.pin(json);
+          else STAMP.clear();
+        }
+      }
+    } catch (e) {
+      console.warn("stampSync", e);
+    } finally {
+      stampBusy = false;
+    }
+  }
+  if (STAMP) {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") stampSync(); });
+    setInterval(() => { if (document.visibilityState === "visible") stampSync(); }, 4000);
+    setTimeout(stampSync, 1500);
+  }
+
   function openTimeQuick() {
     const f = active(),
       pre = TIME_QUICK[templateId];

@@ -25,10 +25,12 @@
 - `CXR_Mobile_Offline_0.46_khungo.apk` = `0.46_maytinh` + khung nhập khớp ô kẻ (`CELL_SNAP`: 42.3 Offload Start/Finish & Notified time, 55.1 bảng Offloaded bag/Remark/Actual check) + khung xanh khi nhập trùng khít 4 đường kẻ đen ở 470 ô trống trong bảng (`CELL_LINES`, CSS `.on-lines` trong `premium.css`). Đổi `mobile.js`, `premium.css`.
 - `CXR_Mobile_Offline_0.46_nhanhgio.apk` = `0.46_khungo` + nút ⚡ Nhanh ở 42.3/42.1 mở bảng nhập nhanh giờ Time check (`openTimeQuick`, `ROWS_42`; gõ 4 số → HH:MM, ⏱ giờ hiện tại, Xong lưu một lần). Đổi `mobile.js`, `mobile.css`.
 - `CXR_Mobile_Offline_0.46_nhanhgio2.apk` = `0.46_nhanhgio` + bảng nhập nhanh giờ phủ hết bề ngang màn hình (`#timeQuick` 100vw; iPad cột 150px). Chỉ đổi `mobile.css`.
-- APK mới nhất: `CXR_Mobile_Offline_0.46_tuluu.apk` = `0.46_nhanhgio2` + nhập nhanh giờ tự lưu từng ô (0,4s sau khi gõ đủ giờ, khi rời ô, khi bấm ⏱, khi ẩn app, khi đóng bảng bằng bất kỳ cách nào); nút "Bỏ qua" đổi thành "Đóng". Đổi `mobile.js`, `mobile.css`.
+- `CXR_Mobile_Offline_0.46_tuluu.apk` = `0.46_nhanhgio2` + nhập nhanh giờ tự lưu từng ô (0,4s sau khi gõ đủ giờ, khi rời ô, khi bấm ⏱, khi ẩn app, khi đóng bảng bằng bất kỳ cách nào); nút "Bỏ qua" đổi thành "Đóng". Đổi `mobile.js`, `mobile.css`.
+- APK mới nhất: `CXR_Mobile_Offline_0.46_khoa.apk` (versionCode 78) = `0.46_tuluu` + **thông báo ghim màn hình khoá** (Android): tự bật khi mở mẫu 42.3/42.1, nút ⏱ Ghi giờ (dòng kế tiếp theo thứ tự `ROWS_42`), ⏭ Bỏ qua, ✕ Tắt; mở app → web lấy giờ đã bấm (`CXRStamp.take`) lưu vào chuyến. Thêm code Android (`apk-src/java`: Stamp, StampReceiver, StampBridge), quyền POST_NOTIFICATIONS. Web không có tính năng này (iOS không hỗ trợ). **Chưa thử trên máy thật.**
 - **Web (`main`) = APK `0.46_tuluu`** (đẩy 2026-12-09, cache `cxr-tuluu1209a`).
 
 ## Ghi chú kỹ thuật
+- **Phần Android tự viết** nằm ở `apk-src/` (không có mã nguồn gốc của app). Ghép vào APK: `bash apk-src/build-native.sh <APK_vỏ> <thư_mục>` → chép `classes.dex` (zip -0) + `AndroidManifest.new.xml` (đổi tên `AndroidManifest.xml`) đè vào APK, rồi zipalign + ký. Script tự tăng versionCode và bỏ qua phần đã ghép. Cần apktool/smali/dalvik-exchange/android-sdk-platform-23/pyaxml.
 - `apk-res/res/...`: icon (mipmap) + `splash.jpg` (1080×2340) của APK, chép đè vào cùng đường dẫn `res/` trong APK (nén kiểu store `zip -0`). Không phải file web.
 - APK = vỏ Android (WebView) + thư mục `assets/` chứa cùng mã web (`app.js`, `mobile.js`, `form-layouts.js`, `forms/`...).
 - Keystore gốc (của APK ≤ `0.46_na`) đã mất. Từ `0.46_eta` dùng **keystore mới** `cxr-release.jks`, alias `cxr`, SHA-256 cert `28:D5:BF:4E:...:8C:98` — người dùng giữ file (zip `CXR-keystore.zip`). Mỗi phiên mới: xin người dùng upload keystore để ký, cùng khoá thì cài đè được.
