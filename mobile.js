@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · khoa4 · #80";
+window.CXR_BUILD = "0.46 · khoa5 · #81";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;

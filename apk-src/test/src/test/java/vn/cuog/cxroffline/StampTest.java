@@ -147,4 +147,29 @@ public class StampTest {
         assertTrue(new JSONObject(b.status()).getBoolean("granted"));
         System.out.println("[26] Thông báo: " + title(n));
     }
+    @Test
+    @Config(sdk = 34)
+    public void chamThongBao_moOGhiGioTrenManHinhKhoa_vaNutKhongCanMoKhoa() throws Exception {
+        shadowOf((Application) app).grantPermissions("android.permission.POST_NOTIFICATIONS");
+        StampBridge b = new StampBridge(act);
+        b.pin(Q);
+        Notification n = only();
+        Intent content = shadowOf(n.contentIntent).getSavedIntent();
+        assertEquals("chạm thông báo → ô ghi giờ (không vào app chính)", StampActivity.class.getName(), content.getComponent().getClassName());
+        for (Notification.Action a : n.actions) assertFalse("nút " + a.title + " không cần mở khoá", a.isAuthenticationRequired());
+        System.out.println("[34] Chạm thông báo mở: " + content.getComponent().getShortClassName() + " | các nút cần mở khoá? " + n.actions[0].isAuthenticationRequired());
+        // Mở ô ghi giờ, bấm ⏱
+        StampActivity sa = Robolectric.buildActivity(StampActivity.class, content).setup().get();
+        android.view.ViewGroup root = (android.view.ViewGroup) sa.findViewById(android.R.id.content);
+        android.widget.LinearLayout lay = (android.widget.LinearLayout) root.getChildAt(0);
+        android.widget.TextView title = (android.widget.TextView) lay.getChildAt(1);
+        assertEquals("Kế tiếp: 5. A/C chocked & coned", title.getText().toString());
+        android.widget.LinearLayout row = (android.widget.LinearLayout) lay.getChildAt(3);
+        row.getChildAt(0).performClick(); // ⏱ Ghi giờ
+        assertEquals("Kế tiếp: 6. Walk around check (see B)", title.getText().toString());
+        System.out.println("[34] Ô ghi giờ sau khi bấm ⏱: " + title.getText() + " | " + ((android.widget.TextView) lay.getChildAt(2)).getText().toString().replace("\n", " / "));
+        JSONArray got = new JSONArray(b.take());
+        assertEquals("h5Start", got.getJSONObject(0).getString("id"));
+        assertEquals("thông báo cập nhật theo", "⏱ Kế tiếp: 6. Walk around check (see B)", title(only()));
+    }
 }

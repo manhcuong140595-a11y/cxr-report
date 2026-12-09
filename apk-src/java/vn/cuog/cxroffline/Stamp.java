@@ -139,6 +139,16 @@ final class Stamp {
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
     }
 
+    /** Nút trên thông báo: báo rõ KHÔNG cần mở khoá (Android 12+: setAuthenticationRequired(false)). */
+    @SuppressWarnings("deprecation")
+    static Notification.Action action(int icon, String label, PendingIntent pi) {
+        Notification.Action.Builder ab = new Notification.Action.Builder(icon, label, pi);
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { Notification.Action.Builder.class.getMethod("setAuthenticationRequired", boolean.class).invoke(ab, false); } catch (Exception ignored) { }
+        }
+        return ab.build();
+    }
+
     @SuppressWarnings("deprecation")
     static void show(Context c) {
         try {
@@ -163,12 +173,14 @@ final class Stamp {
                     .setShowWhen(false)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setCategory(Notification.CATEGORY_STATUS)
+                    // Bấm thân thông báo → ô ghi giờ nhỏ hiện ngay trên màn hình khoá (không cần mở khoá).
                     .setContentIntent(PendingIntent.getActivity(c, 0,
-                            new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                            new Intent(c, StampActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                             PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE))
-                    .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_recent_history, "⏱ Ghi giờ", bc(c, A_STAMP, 1)).build())
-                    .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "⏭ Bỏ qua", bc(c, A_SKIP, 2)).build())
-                    .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "✕ Tắt", bc(c, A_OFF, 3)).build());
+                    .setStyle(new Notification.BigTextStyle().bigText((last.isEmpty() ? "" : last + "\n") + "Bấm ⏱ Ghi giờ, hoặc chạm vào đây để mở ô ghi giờ."))
+                    .addAction(action(android.R.drawable.ic_menu_recent_history, "⏱ Ghi giờ", bc(c, A_STAMP, 1)))
+                    .addAction(action(android.R.drawable.ic_media_next, "⏭ Bỏ qua", bc(c, A_SKIP, 2)))
+                    .addAction(action(android.R.drawable.ic_menu_close_clear_cancel, "✕ Tắt", bc(c, A_OFF, 3)));
             nm(c).notify(NID, b.build());
             sp(c).edit().putLong("shownAt", System.currentTimeMillis()).remove("err").apply();
         } catch (Exception e) {

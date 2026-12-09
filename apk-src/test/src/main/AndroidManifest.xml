@@ -3,5 +3,6 @@
   <application>
     <activity android:name=".MainActivity" android:exported="true"/>
     <receiver android:name=".StampReceiver" android:exported="false"/>
+    <activity android:name=".StampActivity" android:exported="false" android:showWhenLocked="true"/>
   </application>
 </manifest>

@@ -35,6 +35,10 @@ if not any(e.get(A+'name')=='android.permission.POST_NOTIFICATIONS' for e in x.f
 app=x.find('application')
 if not any(e.get(A+'name')=='.StampReceiver' for e in app.findall('receiver')):
     r=etree.SubElement(app,'receiver'); r.set(A+'name','.StampReceiver'); r.set(A+'exported','false')
+if not any(e.get(A+'name')=='.StampActivity' for e in app.findall('activity')):
+    a2=etree.SubElement(app,'activity'); a2.set(A+'name','.StampActivity'); a2.set(A+'exported','false')
+    a2.set(A+'showWhenLocked','true'); a2.set(A+'excludeFromRecents','true'); a2.set(A+'taskAffinity','vn.cuog.cxroffline.stamp')
+    a2.set(A+'noHistory','true')
 x.set(A+'versionCode',str(int(x.get(A+'versionCode'))+1))
 o=pyaxml.AXML(); o.from_xml(x); open('AndroidManifest.new.xml','wb').write(o.pack())
 PY

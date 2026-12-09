@@ -30,7 +30,8 @@
 - `CXR_Mobile_Offline_0.46_khoa.apk` (versionCode 78) = `0.46_tuluu` + **thông báo ghim màn hình khoá** (Android): tự bật khi mở mẫu 42.3/42.1, nút ⏱ Ghi giờ (dòng kế tiếp theo thứ tự `ROWS_42`), ⏭ Bỏ qua, ✕ Tắt; mở app → web lấy giờ đã bấm (`CXRStamp.take`) lưu vào chuyến. Thêm code Android (`apk-src/java`: Stamp, StampReceiver, StampBridge), quyền POST_NOTIFICATIONS. Web không có tính năng này (iOS không hỗ trợ). Người dùng thử lần 1: chưa thấy thông báo.
 - `CXR_Mobile_Offline_0.46_khoa2.apk` (versionCode 79) = `0.46_khoa` + chẩn đoán màn hình khoá: dòng "🔒 Màn hình khoá: …" trong bảng ⚡ Nhanh (quyền, bị tắt, số ô đang ghim, lỗi gần nhất), nút "Bật thông báo" (mở cài đặt thông báo app), nút "Ghim lại". Bridge `CXRStamp` v2: `status()`, `openSettings()`.
 - `CXR_Mobile_Offline_0.46_khoa3.apk` (versionCode 80) = `0.46_khoa2` + kênh thông báo mới `cxr_stamp2` mức DEFAULT không âm thanh/rung (kênh LOW cũ bị MagicOS/Android 15 ẩn khỏi màn hình khoá; xoá kênh cũ) + chẩn đoán báo khi kênh bị đổi về im lặng/ẩn + **tên bản hiện trên màn hình** (`window.CXR_BUILD` đầu `mobile.js`, hiện ở trang chủ và bảng ⚡ Nhanh). Người dùng dùng Honor Magic 7 (MagicOS 9 / Android 15).
-- APK mới nhất: `CXR_Mobile_Offline_0.46_khoa4.apk` (versionCode 80) = `0.46_khoa3` nhưng tên bản CHỈ hiện ở trang chủ (bỏ khỏi bảng ⚡ Nhanh, theo yêu cầu).
+- `CXR_Mobile_Offline_0.46_khoa4.apk` (versionCode 80) = `0.46_khoa3` nhưng tên bản CHỈ hiện ở trang chủ (bỏ khỏi bảng ⚡ Nhanh, theo yêu cầu).
+- APK mới nhất: `CXR_Mobile_Offline_0.46_khoa5.apk` (versionCode 81, nhãn `0.46 · khoa5 · #81`) = `0.46_khoa4` + chạm thân thông báo mở `StampActivity` (ô ghi giờ nhỏ, `showWhenLocked`, không cần mở khoá, không vào app chính); các nút thông báo `setAuthenticationRequired(false)`. Người dùng báo ở khoa4: bấm thông báo bị đòi mở khoá rồi vào app. Robolectric 5/5 đạt.
 - **Web (`main`) = APK `0.46_tuluu`** (đẩy 2026-12-09, cache `cxr-tuluu1209a`).
 
 ## Ghi chú kỹ thuật
