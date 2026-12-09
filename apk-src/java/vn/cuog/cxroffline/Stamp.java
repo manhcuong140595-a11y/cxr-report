@@ -47,6 +47,15 @@ final class Stamp {
             if (json.equals(p.getString("queueRaw", ""))) { show(c); return; }
             p.edit().putString("queueRaw", json).putString("queue", json).putInt("idx", 0).putString("last", "").apply();
             show(c);
+        } catch (Exception e) {
+            err(c, "pin", e);
+        }
+    }
+
+    /** Ghi lại lỗi gần nhất để phần web hiện ra (chẩn đoán trên máy thật). */
+    static void err(Context c, String where, Throwable e) {
+        try {
+            sp(c).edit().putString("err", where + ": " + e.getClass().getSimpleName() + " " + String.valueOf(e.getMessage())).apply();
         } catch (Exception ignored) {
         }
     }
@@ -98,7 +107,8 @@ final class Stamp {
                 return;
             }
             show(c);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            err(c, "act", e);
         }
     }
 
@@ -152,7 +162,9 @@ final class Stamp {
                     .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next, "⏭ Bỏ qua", bc(c, A_SKIP, 2)).build())
                     .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "✕ Tắt", bc(c, A_OFF, 3)).build());
             nm(c).notify(NID, b.build());
-        } catch (Exception ignored) {
+            sp(c).edit().putLong("shownAt", System.currentTimeMillis()).remove("err").apply();
+        } catch (Exception e) {
+            err(c, "show", e);
         }
     }
 }

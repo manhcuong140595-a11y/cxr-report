@@ -1845,3 +1845,6 @@ body[data-theme] #timeQuick, #timeQuick { width: 100vw !important; max-width: 10
   #timeQuick .tq-lbl { font-size: 15px; }
 }
 #timeQuick .tq-err.ok { color: #1b7a3a; }
+#timeQuick .tq-lock { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: var(--md-surface-container, #eef2f8); font-size: 13px; }
+#timeQuick .tq-lock[hidden] { display: none; }
+#timeQuick .tq-lock small { color: #b3261e; }

@@ -39,7 +39,51 @@ public class StampBridge {
 
     @JavascriptInterface
     public int version() {
-        return 1;
+        return 2;
+    }
+
+    /** Trạng thái để chẩn đoán: quyền, thông báo bị tắt, hàng đợi, lỗi gần nhất. */
+    @JavascriptInterface
+    public String status() {
+        try {
+            android.content.SharedPreferences p = Stamp.sp(a);
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("v", 2);
+            o.put("sdk", Build.VERSION.SDK_INT);
+            o.put("granted", Build.VERSION.SDK_INT < 33 || a.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == 0);
+            o.put("enabled", (Boolean) android.app.NotificationManager.class.getMethod("areNotificationsEnabled").invoke(Stamp.nm(a)));
+            o.put("muted", p.getString("muted", ""));
+            o.put("idx", p.getInt("idx", 0));
+            o.put("hasQueue", p.contains("queue"));
+            o.put("shownAt", p.getLong("shownAt", 0));
+            o.put("err", p.getString("err", ""));
+            return o.toString();
+        } catch (Exception e) {
+            return "{\"v\":2,\"err\":\"status: " + e.getClass().getSimpleName() + "\"}";
+        }
+    }
+
+    /** Hỏi quyền thông báo (Android 13+) hoặc mở trang cài đặt thông báo của app. */
+    @JavascriptInterface
+    public void openSettings() {
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0 && a.shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS")) {
+                        a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+                        return;
+                    }
+                    android.content.Intent i = new android.content.Intent("android.settings.APP_NOTIFICATION_SETTINGS");
+                    i.putExtra("android.provider.extra.APP_PACKAGE", a.getPackageName());
+                    i.putExtra("app_package", a.getPackageName());
+                    i.putExtra("app_uid", a.getApplicationInfo().uid);
+                    a.startActivity(i);
+                } catch (Exception e) {
+                    Stamp.err(a, "settings", e);
+                }
+            }
+        });
     }
 
     private void askPermission() {

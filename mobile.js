@@ -1198,6 +1198,7 @@
       <div class="tq-head"><span></span><span>Start</span><span>Finish</span></div>
       <div class="tq-list">${rows}</div>
       <p class="tq-err" hidden></p>
+      <div class="tq-lock" hidden></div>
       <div class="dialog-actions"><button type="button" class="text-btn" data-tqa="x">Đóng</button><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>`;
     const fmt = (i) => {
       const v = i.value.replace(/\D/g, "").slice(0, 4);
@@ -1272,6 +1273,31 @@
       if (dirty) render();
       d.remove();
     });
+    // Dòng chẩn đoán "Màn hình khoá" (chỉ APK Android).
+    const lock = d.querySelector(".tq-lock");
+    const drawLock = () => {
+      const isApk = !document.documentElement.classList.contains("web");
+      if (!isApk) return;
+      lock.hidden = false;
+      if (!STAMP) { lock.innerHTML = "🔒 Màn hình khoá: bản APK này chưa có tính năng ghi giờ từ màn hình khoá."; return; }
+      let st = {};
+      try { st = JSON.parse(STAMP.status ? STAMP.status() : "{}"); } catch {}
+      const left = stampItems(active(), templateId).length;
+      let msg, btn = "";
+      if (st.granted === false || st.enabled === false) { msg = "Chưa được phép hiện thông báo"; btn = `<button type="button" class="text-btn" data-tql="perm">Bật thông báo</button>`; }
+      else if (st.muted && st.muted === active()?.id) { msg = "Đã tắt cho chuyến này"; btn = `<button type="button" class="text-btn" data-tql="pin">Ghim lại</button>`; }
+      else if (!left) msg = "Đã đủ giờ, không cần ghim";
+      else msg = `Đang ghim · còn ${left} ô` + (st.shownAt ? "" : " (chưa hiện được)");
+      lock.innerHTML = `<span>🔒 Màn hình khoá: ${escape(msg)}${st.err ? `<small> · Lỗi: ${escape(st.err)}</small>` : ""}</span>${btn}`;
+    };
+    lock.onclick = (e) => {
+      const act = e.target.closest("[data-tql]")?.dataset.tql;
+      if (act === "perm") STAMP?.openSettings?.();
+      if (act === "pin") { STAMP?.unmute?.(); stampLastPin = ""; stampSync().then(drawLock); }
+    };
+    drawLock();
+    const lockTimer = setInterval(drawLock, 2000);
+    d.addEventListener("close", () => clearInterval(lockTimer));
     d.querySelector('[data-tqa="x"]').onclick = () => d.close();
     d.querySelector('[data-tqa="ok"]').onclick = async () => {
       const { bad } = collect(true);
