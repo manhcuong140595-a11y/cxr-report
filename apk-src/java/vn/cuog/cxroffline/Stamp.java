@@ -216,9 +216,9 @@ final class Stamp {
                     .setShowWhen(false)
                     .setVisibility(Notification.VISIBILITY_PUBLIC)
                     .setCategory(Notification.CATEGORY_STATUS)
-                    // Bấm thân thông báo → ô ghi giờ nhỏ hiện ngay trên màn hình khoá (không cần mở khoá).
-                    .setContentIntent(PendingIntent.getActivity(c, 0,
-                            new Intent(c, StampActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    // Chạm thân thông báo → mở khoá → vào app, mở thẳng bảng ⚡ Nhanh (theo yêu cầu, thay ô ghi giờ nhỏ).
+                    .setContentIntent(PendingIntent.getActivity(c, 4,
+                            new Intent(c, StampOpen.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION),
                             PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE));
             String sub = lb[1] + "còn " + (items.length() - idx) + " · " + flight + " · " + tpl;
             if (!colorful(c, b, lb[0], sub, last)) {

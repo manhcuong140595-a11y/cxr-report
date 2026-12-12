@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · khoa9 · #84";
+window.CXR_BUILD = "0.46 · khoa10 · #85";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -1165,6 +1165,23 @@ window.CXR_BUILD = "0.46 · khoa9 · #84";
         if (n) {
           if (document.body.classList.contains("mobile-form-open") && !input) render();
           notice(`ĐÃ NHẬN ${n} GIỜ GHI TỪ MÀN HÌNH KHOÁ`);
+        }
+      }
+      // 1b) Chạm thông báo trên màn hình khoá → mở thẳng bảng ⚡ Nhanh của chuyến đó.
+      if (STAMP.openReq && typeof sessionUser !== "undefined" && sessionUser && flights.length) {
+        let req = null;
+        try { req = JSON.parse(STAMP.openReq() || "null"); } catch {}
+        const rf = req && flights.find((x) => x.id === req.fid);
+        if (rf && TIME_QUICK[req.tid] !== undefined) {
+          document.querySelectorAll("dialog[open]").forEach((d) => { if (d.id !== "timeQuick") d.close(); });
+          if (!(document.getElementById("timeQuick")?.open && active()?.id === rf.id && templateId === req.tid)) {
+            document.getElementById("timeQuick")?.close();
+            selected = rf.id;
+            tabName = "forms";
+            render(); // mở chuyến (tự về mẫu 42.3) → rồi mới chọn đúng mẫu của thông báo
+            if (templateId !== req.tid) { templateId = req.tid; formPage = 0; render(); }
+            setTimeout(openTimeQuick, 350);
+          }
         }
       }
       // 2) Ghim danh sách ô còn trống của chuyến 42.x đang mở.

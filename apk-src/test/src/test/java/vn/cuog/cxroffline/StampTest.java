@@ -156,8 +156,17 @@ public class StampTest {
         b.pin(Q);
         Notification n = only();
         Intent content = shadowOf(n.contentIntent).getSavedIntent();
-        assertEquals("chạm thông báo → ô ghi giờ (không vào app chính)", StampActivity.class.getName(), content.getComponent().getClassName());
-        System.out.println("[34] Chạm thông báo mở: " + content.getComponent().getShortClassName());
+        assertEquals("chạm thông báo → vào app mở bảng ⚡ Nhanh", StampOpen.class.getName(), content.getComponent().getClassName());
+        org.robolectric.android.controller.ActivityController<StampOpen> oc = Robolectric.buildActivity(StampOpen.class, content).setup();
+        Intent next = shadowOf(oc.get()).getNextStartedActivity();
+        assertNotNull("mở app chính", next);
+        assertTrue("StampOpen tự đóng", oc.get().isFinishing());
+        JSONObject req = new JSONObject(b.openReq());
+        assertEquals("F1", req.getString("fid"));
+        assertEquals("fsags42.3", req.getString("tid"));
+        assertEquals("đọc 1 lần", "", b.openReq());
+        System.out.println("[34] Chạm thông báo → " + content.getComponent().getShortClassName() + " → " + next + " | openReq " + req);
+        content = new Intent(app, StampActivity.class);
         // Mở ô ghi giờ (bản gọn), bấm nút to "⏱ Ghi HH:MM"
         StampActivity sa = Robolectric.buildActivity(StampActivity.class, content).setup().get();
         assertEquals("5. A/C chocked & coned", sa.title.getText().toString());

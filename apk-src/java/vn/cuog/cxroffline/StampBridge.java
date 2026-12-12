@@ -39,7 +39,22 @@ public class StampBridge {
 
     @JavascriptInterface
     public int version() {
-        return 2;
+        return 3;
+    }
+
+    /** Yêu cầu mở bảng ⚡ Nhanh (do chạm thông báo, còn hạn 2 phút): {"fid","tid"} hoặc "" — đọc xong thì xoá. */
+    @JavascriptInterface
+    public String openReq() {
+        android.content.SharedPreferences p = Stamp.sp(a);
+        String r = p.getString("openReq", "");
+        if (r.isEmpty()) return "";
+        p.edit().remove("openReq").apply();
+        try {
+            if (System.currentTimeMillis() - new org.json.JSONObject(r).optLong("at") > 120000) return "";
+        } catch (Exception e) {
+            return "";
+        }
+        return r;
     }
 
     /** Trạng thái để chẩn đoán: quyền, thông báo bị tắt, hàng đợi, lỗi gần nhất. */
