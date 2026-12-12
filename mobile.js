@@ -1124,9 +1124,10 @@ window.CXR_BUILD = "0.46 · khoa10 · #85";
     }
     return items;
   }
-  let stampLastPin = "", stampBusy = false;
+  let stampLastPin = "", stampBusy = false, stampAgain = false;
   async function stampSync() {
-    if (!STAMP || stampBusy) return;
+    if (!STAMP) return;
+    if (stampBusy) { stampAgain = true; return; } // đang chạy → chạy lại 1 lần sau khi xong (không bỏ sót thay đổi)
     stampBusy = true;
     try {
       // 1) Lấy giờ đã bấm trên màn hình khoá → lưu vào đúng chuyến/mẫu/ô.
@@ -1144,10 +1145,16 @@ window.CXR_BUILD = "0.46 · khoa10 · #85";
           const f = flights.find((x) => x.id === fid);
           if (!f) { left.push(...list); continue; }
           const values = { ...f.values }, done = { ...f.completedForms };
+          let used = 0;
           for (const s of list) {
+            // Ô đã có giờ (nhập ở trang chính / bảng ⚡ Nhanh trước đó) → giữ giờ đó, không ghi đè.
+            const cur = values[s.tid]?.[s.id];
+            if (cur !== undefined && cur !== "") continue;
             values[s.tid] = { ...values[s.tid], [s.id]: s.time };
             delete done[s.tid];
+            used++;
           }
+          if (!used) continue;
           try {
             await saveFlight({ ...f, values, completedForms: done }, "Ghi giờ từ màn hình khoá", false);
           } catch (e) { left.push(...list); continue; }
@@ -1197,12 +1204,22 @@ window.CXR_BUILD = "0.46 · khoa10 · #85";
       console.warn("stampSync", e);
     } finally {
       stampBusy = false;
+      if (stampAgain) { stampAgain = false; setTimeout(stampSync, 0); }
     }
   }
   if (STAMP) {
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") stampSync(); });
-    setInterval(() => { if (document.visibilityState === "visible") stampSync(); }, 4000);
+    // Đồng bộ 2 chiều: mở app → lấy giờ ghi ở màn hình khoá; ẩn app / khoá máy → cập nhật ngay danh sách ô còn trống lên thông báo.
+    document.addEventListener("visibilitychange", () => stampSync());
+    window.addEventListener("pagehide", () => stampSync());
+    setInterval(() => { if (document.visibilityState === "visible") stampSync(); }, 3000);
     setTimeout(stampSync, 1500);
+    // Mỗi lần lưu chuyến (trang chính, bảng ⚡ Nhanh, …) → thông báo màn hình khoá cập nhật ô kế tiếp ngay.
+    const baseSave = saveFlight;
+    saveFlight = async function (...a) {
+      const r = await baseSave.apply(this, a);
+      setTimeout(stampSync, 0);
+      return r;
+    };
   }
 
   function openTimeQuick() {

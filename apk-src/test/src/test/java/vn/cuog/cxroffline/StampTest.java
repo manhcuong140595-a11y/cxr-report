@@ -221,4 +221,24 @@ public class StampTest {
         try (java.io.FileOutputStream o = new java.io.FileOutputStream("/tmp/banner.png")) { bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); }
         System.out.println("[34] Banner: " + title(n) + " | " + text(n) + " | " + bm.getWidth() + "x" + bm.getHeight());
     }
+
+    @Test
+    @Config(sdk = 34)
+    public void dongBo_nhapOTrangChinh_vaGiuOBoQua() throws Exception {
+        shadowOf((Application) app).grantPermissions("android.permission.POST_NOTIFICATIONS");
+        StampBridge b = new StampBridge(act);
+        b.pin(Q);
+        press(only(), 1); // Bỏ qua dòng 5
+        assertEquals("6. Walk around check (see B)", title(only()));
+        // Ở trang chính người dùng nhập giờ dòng 6 → web gửi danh sách mới (còn 5 và 7)
+        String q2 = Q.replace(",{\"id\":\"h6Start\",\"label\":\"6. Walk around check (see B)\"}", "");
+        assertNotEquals(Q, q2);
+        b.pin(q2);
+        assertEquals("dòng 5 đã bỏ qua vẫn bỏ qua, dòng 6 đã nhập → tới dòng 7", "7. Door open & receive documents", title(only()));
+        assertTrue(text(only()), text(only()).startsWith("còn 1"));
+        // Chuyến khác → danh sách bỏ qua làm mới
+        b.pin(Q.replace("\"F1\"", "\"F2\""));
+        assertEquals("5. A/C chocked & coned", title(only()));
+        System.out.println("[34] Đồng bộ: bỏ qua được giữ, ô nhập ở trang chính tự rời khỏi thông báo");
+    }
 }

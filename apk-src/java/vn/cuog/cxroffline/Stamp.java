@@ -46,7 +46,18 @@ final class Stamp {
             String fid = q.optString("fid");
             if (fid.equals(p.getString("muted", ""))) return;
             if (json.equals(p.getString("queueRaw", ""))) { show(c); return; }
-            p.edit().putString("queueRaw", json).putString("queue", json).putInt("idx", 0).putString("last", "").apply();
+            // Danh sách mới từ web (đã bỏ các ô nhập ở trang chính / bảng ⚡ Nhanh). Cùng chuyến + mẫu → giữ các ô đã "Bỏ qua".
+            String key = fid + "|" + q.optString("tid");
+            boolean same = key.equals(p.getString("skipKey", ""));
+            JSONArray skipped = same ? new JSONArray(p.getString("skipped", "[]")) : new JSONArray();
+            java.util.HashSet<String> sk = new java.util.HashSet<>();
+            for (int i = 0; i < skipped.length(); i++) sk.add(skipped.optString(i));
+            JSONArray all = q.optJSONArray("items"), keep = new JSONArray();
+            if (all != null) for (int i = 0; i < all.length(); i++) if (!sk.contains(all.getJSONObject(i).optString("id"))) keep.put(all.getJSONObject(i));
+            q.put("items", keep);
+            p.edit().putString("queueRaw", json).putString("queue", q.toString()).putInt("idx", 0)
+                    .putString("skipKey", key).putString("skipped", skipped.toString())
+                    .putString("last", same ? p.getString("last", "") : "").apply();
             show(c);
         } catch (Exception e) {
             err(c, "pin", e);
@@ -100,6 +111,9 @@ final class Stamp {
                 p.edit().putString("pending", pend.toString()).apply();
             } else {
                 last = "Bỏ qua " + it.optString("label");
+                JSONArray sk = new JSONArray(p.getString("skipped", "[]"));
+                sk.put(it.optString("id"));
+                p.edit().putString("skipped", sk.toString()).putString("skipKey", q.optString("fid") + "|" + q.optString("tid")).apply();
             }
             p.edit().putInt("idx", idx + 1).putString("last", last).apply();
             if (idx + 1 >= items.length()) {
