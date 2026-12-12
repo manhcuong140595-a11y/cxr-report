@@ -1098,7 +1098,7 @@ window.CXR_BUILD = "0.46 · khoa9 · #84";
     ["23. Walk around check (see B)", "h23Start", "h23Finish"], ["24. Pushback", "h24Start", "h24Finish"],
     ["Cargo/mail check", "onloadCargoMailTime", null], ["Onload 1st → last cargo", "onloadCargoStart", "onloadCargoFinish"],
     ["Onload 1st → last bag", "onloadBagStart", "onloadBagFinish"], ["Check-in closed", "checkInClosedTime", null],
-    ["Boarding: the 1st / 2nd", "boardTime1", "boardTime2"], ["Boarding: the 3rd", "boardTime3", null],
+    // Bỏ "Boarding: the 1st/2nd/3rd" — là giờ của phần Check-in, không nhập ở bảng nhanh (theo yêu cầu).
   ];
   const TIME_QUICK = { "fsags42.3": "", "fsags42.1": "f421_" };
   const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
