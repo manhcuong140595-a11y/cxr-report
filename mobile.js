@@ -1167,20 +1167,18 @@ window.CXR_BUILD = "0.46 · khoa10 · #85";
           notice(`ĐÃ NHẬN ${n} GIỜ GHI TỪ MÀN HÌNH KHOÁ`);
         }
       }
-      // 1b) Chạm thông báo trên màn hình khoá → mở thẳng bảng ⚡ Nhanh của chuyến đó.
+      // 1b) Chạm thông báo trên màn hình khoá → vào thẳng trang biểu mẫu của chuyến/mẫu đó (KHÔNG mở bảng ⚡ Nhanh — theo yêu cầu).
       if (STAMP.openReq && typeof sessionUser !== "undefined" && sessionUser && flights.length) {
         let req = null;
         try { req = JSON.parse(STAMP.openReq() || "null"); } catch {}
         const rf = req && flights.find((x) => x.id === req.fid);
         if (rf && TIME_QUICK[req.tid] !== undefined) {
-          document.querySelectorAll("dialog[open]").forEach((d) => { if (d.id !== "timeQuick") d.close(); });
-          if (!(document.getElementById("timeQuick")?.open && active()?.id === rf.id && templateId === req.tid)) {
-            document.getElementById("timeQuick")?.close();
+          if (!(active()?.id === rf.id && templateId === req.tid && document.body.classList.contains("mobile-form-open"))) {
+            document.querySelectorAll("dialog[open]").forEach((d) => d.close());
             selected = rf.id;
             tabName = "forms";
             render(); // mở chuyến (tự về mẫu 42.3) → rồi mới chọn đúng mẫu của thông báo
             if (templateId !== req.tid) { templateId = req.tid; formPage = 0; render(); }
-            setTimeout(openTimeQuick, 350);
           }
         }
       }
