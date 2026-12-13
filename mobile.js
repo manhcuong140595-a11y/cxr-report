@@ -1122,6 +1122,17 @@ window.CXR_BUILD = "0.46 · khoa11 · #86";
         items.push({ id: fl.id, label: lbl(t) + (both ? " · " + side : "") });
       });
     }
+    // Thứ tự ghi giờ = thứ tự nút "Tiếp" ở trang chính (theo yêu cầu), ô nào không nằm trong chuỗi thì giữ cuối.
+    if (tid === templateId && typeof keyboardFormField === "function") {
+      const rank = new Map();
+      let fl = list.find((x) => x.id === pre + "h5Start");
+      try {
+        while (fl && !rank.has(fl.id) && rank.size < 200) { rank.set(fl.id, rank.size); fl = keyboardFormField(fl, "Enter", 1); }
+      } catch {}
+      const at = (it, i) => (rank.has(it.id) ? rank.get(it.id) : 1000 + i);
+      const pos = new Map(items.map((it, i) => [it.id, at(it, i)]));
+      items.sort((a, b) => pos.get(a.id) - pos.get(b.id));
+    }
     return items;
   }
   let stampLastPin = "", stampBusy = false, stampAgain = false;
