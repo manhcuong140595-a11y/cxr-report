@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · khoa13 · #88";
+window.CXR_BUILD = "0.46 · vztiep · #89";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -676,7 +676,7 @@ window.CXR_BUILD = "0.46 · khoa13 · #88";
       const f = formFields().find((x) => x.id === from);
       if (!f) return;
       const target = keyboardFormField(f, "Enter", 1);
-      if (!target || target.id === to || !/(Planned|Actual)End$|^(f421_)?b[123](ADL|CHD|INF)$/.test(from)) return;
+      if (!target || target.id === to || !(/(Planned|Actual)End$|^(f421_)?b[123](ADL|CHD|INF)$/.test(from) || templateId === "vzramp")) return;
       const el = document.querySelector(`[data-field="${target.id}"] .paper-input`);
       if (!el) return;
       setTimeout(() => {
@@ -704,6 +704,42 @@ window.CXR_BUILD = "0.46 · khoa13 · #88";
       if (target) return target;
     }
     return oldKeyField2(field, key, direction);
+  };
+  // VZ Ramp: nút "Tiếp" đi theo từng khung lớn — hết khung mới xuống khung dưới; hết cột trái (Arrival) mới sang cột phải (Departure).
+  const VZ_ORDER = [
+    // Đầu trang (ngang cả 2 cột)
+    "vzFlight", "vzRegn", "vzStation", "vzDate", "vzRouting", "vzParking", "vzSta", "vzEta", "vzAta", "vzStd", "vzEtd", "vzAtd",
+    // Cột trái — Arrival
+    "vzArrCoord", "vzArrPax", "vzArrBag", "vzArrBagIn", "vzArrCargo", "vzArrCargoIn",
+    "vz_bu_start", "vz_bu_finish", "vz_bu_first", "vz_bu_firstTr", "vz_bu_last", "vz_bu_lastTr", "vz_bu_cart",
+    "vz_cu_start", "vz_cu_finish", "vz_cu_first", "vz_cu_firstTr", "vz_cu_last", "vz_cu_lastTr", "vz_cu_cart",
+    "vzEq1Total", "vzEq1Time", "vzEq2Total", "vzEq2Time", "vzEq3Total", "vzEq3Time", "vzFodTime",
+    "vzIrreg",
+    "vzInsFwdTime", "vzInsFwdNetTime", "vzInsFwdResTime", "vzInsFwdPlacTime", "vzInsAftTime", "vzInsAftNetTime", "vzInsAftResTime", "vzInsAftPlacTime",
+    "vzInsLimitTime", "vzInsNoDmgTime", "vzInsDmgChk", "vzInsDmgTime",
+    // Cột phải — Departure
+    "vzDepCoord", "vzFinalCargo", "vzCrewArrive",
+    "vz_bl_start", "vz_bl_finish", "vz_bl_first", "vz_bl_firstTr", "vz_bl_last", "vz_bl_lastTr", "vz_bl_cart",
+    "vz_cl_start", "vz_cl_finish", "vz_cl_first", "vz_cl_firstTr", "vz_cl_last", "vz_cl_lastTr", "vz_cl_cart", "vz_cl_docs",
+    "vzFinPax", "vzCheckinClosed", "vzAdult", "vzChild", "vzInfant", "vzZone0A", "vzZone0B", "vzZone0C", "vzBagPsa", "vzBagActual",
+    "vzOffStandby", "vzOffConfirm", "vzOffPax", "vzOffBagW", "vzOffTag", "vzOffTractor", "vzOffTime",
+    "vzLirPresent", "vzLirComplete", "vzRefStart", "vzRefComplete", "vzBoardComplete", "vzDoorComplete", "vzCargoClosed", "vzPushback",
+    "vzWaterStart", "vzWaterComplete", "vzLavStart", "vzLavComplete", "vzBrakeStart", "vzBrakeComplete",
+    "vzGpuStart", "vzGpuComplete", "vzAsuStart", "vzAsuComplete", "vzAcuStart", "vzAcuComplete",
+    "vzName", "vzStaffId",
+  ];
+  const oldKeyField3 = keyboardFormField;
+  keyboardFormField = function (field, key, direction = 1) {
+    const i = templateId === "vzramp" && key === "Enter" ? VZ_ORDER.indexOf(field.id) : -1;
+    if (i >= 0) {
+      const list = formFields();
+      for (let j = i + direction; j >= 0 && j < VZ_ORDER.length; j += direction) {
+        const t = list.find((x) => x.id === VZ_ORDER[j] && !x.hidden);
+        if (t) return t;
+      }
+      return null;
+    }
+    return oldKeyField3(field, key, direction);
   };
   // 42.3 bảng Offloaded bag trang 2: ULD No + ULD Position là MỘT cột trên mẫu → ô ULD No phủ cả cột, chữ canh giữa;
   // ô Position ẩn (không còn dùng). Toạ độ đo từ đường kẻ cột/hàng của ảnh mẫu.
