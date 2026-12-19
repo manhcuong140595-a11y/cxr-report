@@ -731,6 +731,8 @@ window.CXR_BUILD = "0.46 · khoa12 · #87";
     }),
     "fsags42.1": { f421_othersTop: { align: "center" } }, // "Others:" — N/A không dính sát chữ in sẵn
     fsags09: { f09_supA5: { baselinePx: 1273 }, f09_supA5_2: { baselinePx: 1273 } }, // hàng C3 bị tụt xuống đường kẻ
+    // VZ Ramp: NAME / STAFF ID — chân chữ thẳng hàng với chân nhãn in sẵn "NAME:" / "STAFF ID:" (px 1663; app tự nâng 1px).
+    vzramp: { vzName: { baselinePx: 1664 }, vzStaffId: { baselinePx: 1664 } },
     // "Ưu tiên……": ghi N/A trên phần chấm, sau chữ "Ưu tiên" (không đè lên nhãn in sẵn)
     fsags208: Object.fromEntries([450, 633, 815, 995, 1172].map((dx, i) => [`f208_priority${i + 1}`, { xPx: dx + 2, baselinePx: 377 }])),
   };
@@ -1783,6 +1785,8 @@ window.CXR_BUILD = "0.46 · khoa12 · #87";
   };
   Object.setPrototypeOf(renderWritingText, rawRenderWriting);
   const NA_TYPES = new Set(["text", "number", "time"]);
+  // Mẫu VZ Ramp ghi "NIL" thay cho "N/A" (theo yêu cầu); các mẫu khác giữ "N/A".
+  const naText = () => (templateId === "vzramp" ? "NIL" : "N/A");
   // Dòng 23–24 (ô giờ khóa) và Delay ARR (ô tự tính) cũng phải được điền N/A.
   const NA_EXTRA = /^(?:f\d+_)?(h\d+Start|arrDelayMins)$/;
   const isBlank = (v) => v === "" || v === null || v === undefined || v === false;
@@ -1800,7 +1804,7 @@ window.CXR_BUILD = "0.46 · khoa12 · #87";
   const markedFields = () => {
     const f = active(),
       vals = f?.values?.[templateId] || {};
-    return Object.keys(vals).filter((k) => vals[k] === STRIKE || vals[k] === "N/A");
+    return Object.keys(vals).filter((k) => vals[k] === STRIKE || vals[k] === "N/A" || vals[k] === naText());
   };
   async function applyNA(mode) {
     await flushInlineDrafts?.();
@@ -1815,11 +1819,11 @@ window.CXR_BUILD = "0.46 · khoa12 · #87";
       }
     } else {
       for (const x of blankFields()) {
-        values[templateId][x.id] = mode === "fill" ? "N/A" : STRIKE;
+        values[templateId][x.id] = mode === "fill" ? naText() : STRIKE;
         n++;
       }
       for (const ox of uldBlank()) {
-        values[templateId][ox.id] = "N/A";
+        values[templateId][ox.id] = naText();
         n++;
       }
     }
@@ -1839,7 +1843,7 @@ window.CXR_BUILD = "0.46 · khoa12 · #87";
     }
     const blanks = blankFields().length + uldBlank().length,
       marked = markedFields().length;
-    d.innerHTML = `<div class="sheet-handle"></div><h2>Ô trống còn lại</h2><p class="muted">Mẫu ${escape(String(templateId).replace(/^fsags/i, ""))}: ${blanks} ô trống chưa nhập.</p><div class="sheet-actions"><button type="button" class="sheet-btn primary-tonal" data-na-act="fill" ${blanks ? "" : "disabled"}><span><b>Điền N/A</b><small>Ghi “N/A” vào ${blanks} ô trống</small></span></button><button type="button" class="sheet-btn" data-na-act="strike" ${blanks ? "" : "disabled"}><span><b>Gạch chéo</b><small>Kẻ 1 đường chéo qua ${blanks} ô trống</small></span></button>${marked ? `<button type="button" class="sheet-btn" data-na-act="clear"><span><b>Bỏ N/A và gạch chéo</b><small>Trả ${marked} ô về trống</small></span></button>` : ""}</div><div class="dialog-actions"><button type="button" class="text-btn" data-na-act="cancel">Đóng</button></div>`;
+    d.innerHTML = `<div class="sheet-handle"></div><h2>Ô trống còn lại</h2><p class="muted">Mẫu ${escape(String(templateId).replace(/^fsags/i, ""))}: ${blanks} ô trống chưa nhập.</p><div class="sheet-actions"><button type="button" class="sheet-btn primary-tonal" data-na-act="fill" ${blanks ? "" : "disabled"}><span><b>Điền ${naText()}</b><small>Ghi “${naText()}” vào ${blanks} ô trống</small></span></button><button type="button" class="sheet-btn" data-na-act="strike" ${blanks ? "" : "disabled"}><span><b>Gạch chéo</b><small>Kẻ 1 đường chéo qua ${blanks} ô trống</small></span></button>${marked ? `<button type="button" class="sheet-btn" data-na-act="clear"><span><b>Bỏ ${naText()} và gạch chéo</b><small>Trả ${marked} ô về trống</small></span></button>` : ""}</div><div class="dialog-actions"><button type="button" class="text-btn" data-na-act="cancel">Đóng</button></div>`;
     d.onclick = async (e) => {
       const b = e.target.closest("[data-na-act]");
       if (!b || b.disabled) return;
@@ -1848,7 +1852,7 @@ window.CXR_BUILD = "0.46 · khoa12 · #87";
       if (act === "cancel") return;
       try {
         const n = await applyNA(act);
-        notice(act === "clear" ? `Đã bỏ ${n} ô` : act === "fill" ? `Đã điền N/A vào ${n} ô` : `Đã gạch chéo ${n} ô`);
+        notice(act === "clear" ? `Đã bỏ ${n} ô` : act === "fill" ? `Đã điền ${naText()} vào ${n} ô` : `Đã gạch chéo ${n} ô`);
       } catch (err) {
         notice(err.message || "Không thực hiện được");
       }
@@ -1955,7 +1959,7 @@ window.CXR_BUILD = "0.46 · khoa12 · #87";
     const tools = $("templateSelect").parentElement;
     const zoom = document.createElement("div");
     zoom.className = "mobile-zoom";
-    zoom.innerHTML = `<button type="button" class="na-btn" data-na aria-label="N/A: điền hoặc gạch chéo ô trống">N/A</button><button type="button" data-zoom="fit" class="fit-toggle"></button>`; // N/A trước, nút thu màn hình sau (theo yêu cầu)
+    zoom.innerHTML = `<button type="button" class="na-btn" data-na aria-label="${templateId === "vzramp" ? "NIL" : "N/A"}: điền hoặc gạch chéo ô trống">${templateId === "vzramp" ? "NIL" : "N/A"}</button><button type="button" data-zoom="fit" class="fit-toggle"></button>`; // N/A trước, nút thu màn hình sau (theo yêu cầu)
     tools.appendChild(zoom);
     // Nút Trang chủ ở đầu hàng chọn mẫu — chỉ hiện khi đang nhập (lúc đó thanh tiêu đề ẩn).
     const home = document.createElement("button");
