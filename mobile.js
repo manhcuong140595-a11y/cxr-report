@@ -1630,6 +1630,36 @@ window.CXR_BUILD = "0.46 · vztiep · #89";
     }
     return delayInitial(f, field);
   };
+  // VZ Ramp phần Baggage: Tractor no. của 1st cart / Last cart dùng chung cho Unloading và Loading →
+  // nhập ở khung nào thì ô tương ứng ở khung kia tự lấy số đó. Ô đã nhập/sửa tay (kể cả xoá trống) giữ nguyên.
+  const VZ_TRACTOR_PAIR = { vz_bu_firstTr: "vz_bl_firstTr", vz_bl_firstTr: "vz_bu_firstTr", vz_bu_lastTr: "vz_bl_lastTr", vz_bl_lastTr: "vz_bu_lastTr" };
+  const tractorInitial = initialFormValue;
+  initialFormValue = function (f, field) {
+    const other = templateId === "vzramp" && field && VZ_TRACTOR_PAIR[field.id];
+    if (other) {
+      const v = String(f?.values?.vzramp?.[other] ?? "").trim();
+      if (v && !/^(N\/A|NIL)$/i.test(v)) return v;
+    }
+    return tractorInitial(f, field);
+  };
+  // Lưu xong ô Tractor → cập nhật ngay ô đi cặp trên màn hình (nếu ô đó chưa nhập tay).
+  const tractorQueue = queueInlineCommit;
+  queueInlineCommit = function (field, value, ctx) {
+    const task = tractorQueue.apply(this, arguments);
+    const other = (ctx?.formId || templateId) === "vzramp" && VZ_TRACTOR_PAIR[field?.id];
+    if (other && task?.then)
+      task.then(() => {
+        try {
+          const f = active(), fl = formFields().find((x) => x.id === other), el = document.querySelector(`[data-field="${other}"]`);
+          if (!f || !fl || !el || templateId !== "vzramp" || Object.hasOwn(f.values?.vzramp || {}, other)) return;
+          const v = formValue(f, fl) ?? "", box = el.querySelector(".field-value"), inp = el.querySelector(".paper-input");
+          if (box) box.innerHTML = renderWritingText(fl, v);
+          el.classList.toggle("blank", !v);
+          if (inp && document.activeElement !== inp) inp.value = v;
+        } catch {}
+      }).catch(() => {});
+    return task;
+  };
 
   // ---------- Ô đang gõ: chữ đúng ngang chữ đã điền (theo font thật của máy) ----------
   // CSS đặt ô nhập theo giả định "đường chân chữ cách đỉnh 0.9em"; font thật mỗi máy khác nhau (iOS Times, Android Noto Serif…)
