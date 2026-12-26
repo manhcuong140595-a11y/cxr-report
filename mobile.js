@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · chonmau · #90";
+window.CXR_BUILD = "0.46 · totalbag · #91";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -676,7 +676,7 @@ window.CXR_BUILD = "0.46 · chonmau · #90";
       const f = formFields().find((x) => x.id === from);
       if (!f) return;
       const target = keyboardFormField(f, "Enter", 1);
-      if (!target || target.id === to || !(/(Planned|Actual)End$|^(f421_)?b[123](ADL|CHD|INF)$/.test(from) || templateId === "vzramp")) return;
+      if (!target || target.id === to || !(/(Planned|Actual)End$|^(f421_)?b[123](ADL|CHD|INF|TotalBags)$/.test(from) || templateId === "vzramp")) return;
       const el = document.querySelector(`[data-field="${target.id}"] .paper-input`);
       if (!el) return;
       setTimeout(() => {
@@ -693,13 +693,14 @@ window.CXR_BUILD = "0.46 · chonmau · #90";
   const TOTALBAGS_FIX = {"fsags42.3": {"b1TotalBags": {"x": 52.78, "w": 13.618, "y": 78.2336, "h": 2.849, "baseline": 80.057, "align": "center"}, "b2TotalBags": {"x": 67.1233, "w": 13.5375, "y": 78.2336, "h": 2.849, "baseline": 80.057, "align": "center"}, "b3TotalBags": {"x": 81.386, "w": 14.7462, "y": 78.2336, "h": 2.849, "baseline": 80.057, "align": "center"}}, "fsags42.1": {"f421_b1TotalBags": {"x": 52.78, "w": 13.618, "y": 72.0798, "h": 2.906, "baseline": 73.9316, "align": "center"}, "f421_b2TotalBags": {"x": 67.1233, "w": 13.5375, "y": 72.0798, "h": 2.906, "baseline": 73.9316, "align": "center"}, "f421_b3TotalBags": {"x": 81.386, "w": 14.7462, "y": 72.0798, "h": 2.906, "baseline": 73.9316, "align": "center"}}};
   for (const [tpl, fields] of Object.entries(TOTALBAGS_FIX))
     for (const f of CXR_FORM_LAYOUTS[tpl] || []) if (fields[f.id]) Object.assign(f, fields[f.id], { baselineSource: "printed-line" });
-  // Ô ADL / CHD / INF (The 1st/2nd/3rd): Enter xuống dòng trong khung ADL → CHD → INF, hết khung sang khung kế tiếp.
+  // Ô ADL / CHD / INF (The 1st/2nd/3rd): Enter xuống dòng trong khung ADL → CHD → INF → Total Bags, hết khung sang khung kế tiếp.
   const oldKeyField2 = keyboardFormField;
   keyboardFormField = function (field, key, direction = 1) {
-    const m = key === "Enter" && direction === 1 && field.id.match(/^(f421_)?b([123])(ADL|CHD|INF)$/);
+    const m = key === "Enter" && direction === 1 && field.id.match(/^(f421_)?b([123])(ADL|CHD|INF|TotalBags)$/);
     if (m) {
       const pre = m[1] || "", n = +m[2];
-      const nextId = m[3] === "ADL" ? `${pre}b${n}CHD` : m[3] === "CHD" ? `${pre}b${n}INF` : n < 3 ? `${pre}b${n + 1}ADL` : null;
+      // ADL → CHD → INF → Total Bags (cùng khung) → khung kế tiếp
+      const nextId = m[3] === "ADL" ? `${pre}b${n}CHD` : m[3] === "CHD" ? `${pre}b${n}INF` : m[3] === "INF" ? `${pre}b${n}TotalBags` : n < 3 ? `${pre}b${n + 1}ADL` : null;
       const target = nextId && formFields().find((x) => x.id === nextId);
       if (target) return target;
     }
