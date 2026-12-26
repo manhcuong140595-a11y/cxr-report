@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · vztiep · #89";
+window.CXR_BUILD = "0.46 · chonmau · #90";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -2027,6 +2027,15 @@ window.CXR_BUILD = "0.46 · vztiep · #89";
     zoom.className = "mobile-zoom";
     zoom.innerHTML = `<button type="button" class="na-btn" data-na aria-label="${templateId === "vzramp" ? "NIL" : "N/A"}: điền hoặc gạch chéo ô trống">${templateId === "vzramp" ? "NIL" : "N/A"}</button><button type="button" data-zoom="fit" class="fit-toggle"></button>`; // N/A trước, nút thu màn hình sau (theo yêu cầu)
     tools.appendChild(zoom);
+    // Hàng nút bị chật (máy đặt chữ/hiển thị lớn) → nút ⚡ Nhanh chỉ còn ⚡ để ô chọn mẫu luôn đọc rõ.
+    const fitTools = () => {
+      tools.classList.remove("tools-compact");
+      const pk = tools.querySelector(".tpl-picker");
+      if (tools.scrollWidth > tools.clientWidth + 1 || (pk && pk.getBoundingClientRect().width < 95)) tools.classList.add("tools-compact");
+    };
+    requestAnimationFrame(fitTools);
+    if (!window.__cxrFitTools) { window.__cxrFitTools = true; addEventListener("resize", () => { const t = document.querySelector(".mobile-form-open .natural-forms > .tools"); t && t.__fit?.(); }); }
+    tools.__fit = fitTools;
     // Nút Trang chủ ở đầu hàng chọn mẫu — chỉ hiện khi đang nhập (lúc đó thanh tiêu đề ẩn).
     const home = document.createElement("button");
     home.type = "button";
@@ -2065,7 +2074,7 @@ window.CXR_BUILD = "0.46 · vztiep · #89";
         const qb = document.createElement("button");
         qb.type = "button";
         qb.className = "bbbt-quick-btn";
-        qb.textContent = "⚡ Nhanh";
+        qb.innerHTML = '⚡<span class="quick-label"> Nhanh</span>';
         qb.setAttribute("aria-label", "Mở bảng nhập nhanh BBBT");
         qb.addEventListener("pointerdown", (e) => e.preventDefault());
         qb.onclick = () => { input?.blur(); setTimeout(openBbbtQuick, 100); };
@@ -2076,7 +2085,7 @@ window.CXR_BUILD = "0.46 · vztiep · #89";
         const tq = document.createElement("button");
         tq.type = "button";
         tq.className = "bbbt-quick-btn time-quick-btn";
-        tq.textContent = "⚡ Nhanh";
+        tq.innerHTML = '⚡<span class="quick-label"> Nhanh</span>';
         tq.setAttribute("aria-label", "Mở bảng nhập nhanh giờ Time check");
         tq.addEventListener("pointerdown", (e) => e.preventDefault());
         tq.onclick = () => { input?.blur(); setTimeout(openTimeQuick, 100); };

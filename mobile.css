@@ -1864,3 +1864,30 @@ body[data-theme] #timeQuick .tq-cell input, #timeQuick .tq-cell input { height: 
 body[data-theme] #timeQuick .tq-now, #timeQuick .tq-now { position: absolute; top: 0; right: 0; width: 26px !important; height: 36px !important; min-height: 36px !important; background: transparent; font-size: 14px; opacity: .75; }
 #timeQuick .tq-lock { margin: 0 0 4px; }
 @media (min-width: 700px) { #timeQuick .tq-sec { grid-template-columns: minmax(0, 1fr) 150px 150px; gap: 10px; } }
+
+/* Ô chọn mẫu (42.3 / 42.1 …) luôn đủ rộng để đọc rõ tên mẫu, không bị các nút bên cạnh ép mất chữ.
+   Màn hình hẹp (≤ 400px, hoặc máy đặt cỡ hiển thị lớn): nút ⚡ Nhanh chỉ còn biểu tượng ⚡ để nhường chỗ. */
+.mobile-form-open .tools .tpl-picker {
+  flex: 1 1 0;
+  min-width: 96px;
+}
+body[data-theme] .mobile-form-open #templateSelect,
+.mobile-form-open #templateSelect {
+  font-weight: 700;
+  color: var(--md-primary);
+  text-overflow: clip;
+}
+@media (max-width: 400px) {
+  .mobile-form-open .tools .quick-label {
+    display: none;
+  }
+  .mobile-form-open .tools .bbbt-quick-btn {
+    padding: 0 13px;
+  }
+}
+.mobile-form-open .tools.tools-compact .quick-label {
+  display: none;
+}
+.mobile-form-open .tools.tools-compact .bbbt-quick-btn {
+  padding: 0 13px;
+}
