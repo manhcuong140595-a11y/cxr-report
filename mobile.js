@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · totalbag · #91";
+window.CXR_BUILD = "0.46 · nhanh551 · #92";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -1140,6 +1140,46 @@ window.CXR_BUILD = "0.46 · totalbag · #91";
     // Bỏ "Boarding: the 1st/2nd/3rd" — là giờ của phần Check-in, không nhập ở bảng nhanh (theo yêu cầu).
   ];
   const TIME_QUICK = { "fsags42.3": "", "fsags42.1": "f421_" };
+  // Bảng ⚡ Nhanh (chỉ nhập giờ trong app, KHÔNG có màn hình khoá) cho 55.1 và VZ Ramp.
+  // Dòng tiêu đề nhóm: [tên nhóm, null, tên cột 1, tên cột 2]; dòng giờ: [nhãn, id cột 1, id cột 2].
+  const ROWS_551 = [
+    ["INBOUND · Actual", null, "Từ", "Đến"],
+    ["Offload 1st → last F/C bag (ULD)", "inFCActual", "inFCActualEnd"], ["Offload 1st → last Y bag (ULD)", "inYActual", "inYActualEnd"],
+    ["Offload 1st → last cargo (ULD)", "inCargoActual", "inCargoActualEnd"],
+    ["OUTBOUND · Actual", null, "Từ", "Đến"],
+    ["1st → last cargo/mail at A/C side", "outCargoMailSideActual", "outCargoMailSideActualEnd"],
+    ["Onload 1st → last cargo (ULD)", "outCargoULDActual", "outCargoULDActualEnd"], ["Onload 1st → last bag (ULD)", "outBagULDActual", "outBagULDActualEnd"],
+    ["Trước STD/ETD · Actual", null, "Giờ", ""],
+    ["Confirm actual load with load planner", "confirmPlannerActual", null], ["Confirm loaded bag with Bag Section", "confirmBagSectionActual", null],
+    ["Cargo doors closed", "cargoDoorsClosedActual", null],
+  ];
+  const ROWS_VZ = [
+    ["Lịch bay", null, "ARR", "DEP"], ["STA / STD", "vzSta", "vzStd"], ["ETA / ETD", "vzEta", "vzEtd"], ["ATA / ATD", "vzAta", "vzAtd"],
+    ["Arrival", null, "Start", "Finish"], ["Turnaround Coordinator standby", "vzArrCoord", null],
+    ["Baggage Unloading", "vz_bu_start", "vz_bu_finish"], ["Bag · 1st cart leave A/C", "vz_bu_first", null], ["Bag · last cart leave A/C", "vz_bu_last", null],
+    ["Cargo Unloading", "vz_cu_start", "vz_cu_finish"], ["Cargo · 1st cart leave A/C", "vz_cu_first", null], ["Cargo · last cart leave A/C", "vz_cu_last", null],
+    ["Loader/Ramp staff standby", "vzEq1Time", null], ["Conveyor belt standby", "vzEq2Time", null], ["Passenger step/stair standby", "vzEq3Time", null],
+    ["FOD inspection", "vzFodTime", null],
+    ["A/C Compartment Inspection", null, "Time", ""], ["FWD Compartment (1+2)", "vzInsFwdTime", null], ["FWD Divider Net / Door Net", "vzInsFwdNetTime", null],
+    ["FWD All Restraints", "vzInsFwdResTime", null], ["FWD Placard", "vzInsFwdPlacTime", null], ["AFT Compartment (3+4) & Bulk (5)", "vzInsAftTime", null],
+    ["AFT Divider Net / Door Net", "vzInsAftNetTime", null], ["AFT All Restraints", "vzInsAftResTime", null], ["AFT Placard", "vzInsAftPlacTime", null],
+    ["All loading item within limit", "vzInsLimitTime", null], ["No Damage found", "vzInsNoDmgTime", null], ["Damaged found", "vzInsDmgTime", null],
+    ["Departure", null, "Start", "Finish"], ["Turnaround Coordinator standby", "vzDepCoord", null], ["Flight Crew arrive at A/C", "vzCrewArrive", null],
+    ["Baggage Loading", "vz_bl_start", "vz_bl_finish"], ["Bag · 1st cart arrive A/C", "vz_bl_first", null], ["Bag · last cart arrive A/C", "vz_bl_last", null],
+    ["Cargo Loading", "vz_cl_start", "vz_cl_finish"], ["Cargo · 1st cart arrive A/C", "vz_cl_first", null], ["Cargo · last cart arrive A/C", "vz_cl_last", null],
+    ["Cargo documents onboard received", "vz_cl_docs", null], ["Counter check-in closed", "vzCheckinClosed", null],
+    ["Offloaded: standby / confirm", "vzOffStandby", "vzOffConfirm"], ["Offloaded bag delivered", "vzOffTime", null],
+    ["Dịch vụ", null, "Start", "Complete"], ["Loading Instruction Report (LIR)", "vzLirPresent", "vzLirComplete"], ["A/C Refueling", "vzRefStart", "vzRefComplete"],
+    ["Boarding Completed", null, "vzBoardComplete"], ["Cabin Door closed", null, "vzDoorComplete"], ["All Cargo Compartment closed", null, "vzCargoClosed"],
+    ["Pushback Truck standby", null, "vzPushback"], ["Potable water service", "vzWaterStart", "vzWaterComplete"], ["Lavatory service", "vzLavStart", "vzLavComplete"],
+    ["Brake cooling service", "vzBrakeStart", "vzBrakeComplete"], ["Ground Power Unit", "vzGpuStart", "vzGpuComplete"], ["Air Starter Unit", "vzAsuStart", "vzAsuComplete"],
+    ["Air Conditioning Unit", "vzAcuStart", "vzAcuComplete"],
+  ];
+  const QUICK_SHEET = {
+    "fsags42.3": { pre: "", rows: ROWS_42, title: "42.3" }, "fsags42.1": { pre: "f421_", rows: ROWS_42, title: "42.1" },
+    "fsags55.1": { pre: "f551_", rows: ROWS_551, title: "55.1" }, vzramp: { pre: "", rows: ROWS_VZ, title: "VZ Ramp" },
+  };
+  const isSection = (r) => r[1] === null && (r.length === 2 || r.length === 4); // dòng tiêu đề nhóm
   const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   // ---------- Màn hình khoá (APK Android): thông báo ghim "⏱ Ghi giờ" cho dòng kế tiếp ----------
   // Web gửi danh sách ô giờ còn trống của chuyến 42.x đang mở → Android ghim thông báo.
@@ -1274,8 +1314,9 @@ window.CXR_BUILD = "0.46 · totalbag · #91";
 
   function openTimeQuick() {
     const f = active(),
-      pre = TIME_QUICK[templateId];
-    if (!f || !canEdit(f) || pre === undefined) return;
+      conf = QUICK_SHEET[templateId],
+      pre = conf?.pre;
+    if (!f || !canEdit(f) || !conf) return;
     const fields = formFields(),
       get = (id) => id && fields.find((x) => x.id === pre + id);
     // 42.1 dòng 15 là "Checkin Closed"; 42.3 là "Check latest LIR before loading".
@@ -1284,8 +1325,9 @@ window.CXR_BUILD = "0.46 · totalbag · #91";
       fl
         ? `<span class="tq-cell"><input data-tq="${fl.id}" data-orig="${escape(String(formValue(f, fl) || ""))}" inputmode="numeric" maxlength="5" placeholder="--:--" value="${escape(String(formValue(f, fl) || ""))}"><button type="button" class="tq-now" data-now="${fl.id}" aria-label="Giờ hiện tại">⏱</button></span>`
         : `<span class="tq-cell tq-empty"></span>`;
-    const rows = ROWS_42.map(([t, a, b]) => {
-      if (a === null && b === undefined) return `<div class="tq-sec"><span>${t}</span><span>Start</span><span>Finish</span></div>`;
+    const rows = conf.rows.map((r) => {
+      const [t, a, b] = r;
+      if (isSection(r)) return `<div class="tq-sec"><span>${escape(t)}</span><span>${escape(r[2] ?? "Start")}</span><span>${escape(r[3] ?? "Finish")}</span></div>`;
       const fa = get(a), fb = get(b);
       if (!fa && !fb) return "";
       return `<div class="tq-row"><span class="tq-lbl">${escape(label(t))}</span>${cell(fa)}${cell(fb)}</div>`;
@@ -1297,7 +1339,7 @@ window.CXR_BUILD = "0.46 · totalbag · #91";
     d.className = "m3-sheet";
     document.body.appendChild(d);
     // Gọn: 1 dòng đầu (tên · trạng thái lưu · Xong), bỏ chữ hướng dẫn, nút Đóng và dòng màn hình khoá khi mọi thứ ổn.
-    d.innerHTML = `<div class="tq-top"><h2>⚡ Giờ ${escape(templateId.replace("fsags", ""))}</h2><span class="tq-err" hidden></span><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>
+    d.innerHTML = `<div class="tq-top"><h2>⚡ Giờ ${escape(conf.title)}</h2><span class="tq-err" hidden></span><button type="button" class="primary-btn" data-tqa="ok">Xong</button></div>
       <div class="tq-lock" hidden></div>
       <div class="tq-list">${rows}</div>`;
     const fmt = (i) => {
@@ -1379,7 +1421,7 @@ window.CXR_BUILD = "0.46 · totalbag · #91";
     const lock = d.querySelector(".tq-lock");
     const drawLock = () => {
       const isApk = !document.documentElement.classList.contains("web");
-      if (!isApk) return;
+      if (!isApk || TIME_QUICK[templateId] === undefined) return; // 55.1 / VZ: không có màn hình khoá
       lock.hidden = false;
       if (!STAMP) { lock.innerHTML = "🔒 Màn hình khoá: bản APK này chưa có tính năng ghi giờ từ màn hình khoá."; return; }
       let st = {};
@@ -2081,8 +2123,8 @@ window.CXR_BUILD = "0.46 · totalbag · #91";
         qb.onclick = () => { input?.blur(); setTimeout(openBbbtQuick, 100); };
         bb.after(qb);
       }
-      // 42.3 / 42.1: nút ⚡ Nhanh mở bảng nhập nhanh giờ Time check.
-      if (TIME_QUICK[templateId] !== undefined) {
+      // 42.3 / 42.1 / 55.1 / VZ Ramp: nút ⚡ Nhanh mở bảng nhập nhanh giờ.
+      if (QUICK_SHEET[templateId]) {
         const tq = document.createElement("button");
         tq.type = "button";
         tq.className = "bbbt-quick-btn time-quick-btn";
