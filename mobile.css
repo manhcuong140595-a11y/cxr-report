@@ -1891,3 +1891,21 @@ body[data-theme] .mobile-form-open #templateSelect,
 .mobile-form-open .tools.tools-compact .bbbt-quick-btn {
   padding: 0 13px;
 }
+
+/* ---------- Lấy chuyến từ ảnh SMIS ---------- */
+.smis-head { display: flex; gap: 4px; align-items: center; }
+#smisSheet .smis-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#smisSheet .smis-top h2 { margin: 0; }
+#smisSheet .smis-status { margin: 6px 0; color: var(--md-on-surface-variant); }
+#smisSheet .smis-list { display: grid; gap: 6px; max-height: 58vh; overflow: auto; }
+#smisSheet .smis-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: var(--md-surface-container, #eef2f8); }
+#smisSheet .smis-row input { margin-top: 3px; width: 20px; height: 20px; flex: none; }
+#smisSheet .smis-main { display: grid; gap: 2px; min-width: 0; }
+#smisSheet .smis-main small { color: var(--md-on-surface-variant); }
+#smisSheet .smis-times { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+#smisSheet .smis-tag { justify-self: start; padding: 0 8px; border-radius: 999px; font-weight: 700; }
+#smisSheet .smis-tag.new { background: #d7f5df; color: #1b6b34; }
+#smisSheet .smis-tag.upd { background: #dfe9ff; color: #1a4fb8; }
+#smisSheet .smis-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+#smisSheet .smis-tag.part { background: #ffe9cc; color: #8a4b00; }
+#smisSheet .smis-row.part { opacity: .75; }

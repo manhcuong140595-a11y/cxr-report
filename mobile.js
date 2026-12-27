@@ -1,5 +1,5 @@
 // Tên bản hiện trên màn hình (đổi mỗi lần đóng APK / đẩy web) để dễ nhận biết máy đang chạy bản nào.
-window.CXR_BUILD = "0.46 · nhanh551 · #92";
+window.CXR_BUILD = "0.46 · smis · #93";
 // APK-only UI layer (0.3). Không đổi tọa độ ô, dữ liệu hay logic xuất PDF.
 (() => {
   const G = CXRMobileGeometry;
@@ -410,8 +410,9 @@ window.CXR_BUILD = "0.46 · nhanh551 · #92";
     const recent = sortFlights(flights).slice(0, selecting ? flights.length : 8);
     const todayCount = flights.filter((x) => x.date === today()).length;
     $("content").innerHTML =
-      `<section class="mobile-welcome"><small>CXR · FLIGHT REPORT</small><h1>Sẵn sàng cho chuyến bay tiếp theo</h1><div class="welcome-stats"><span><b>${todayCount}</b> chuyến hôm nay</span><span><b>${flights.length}</b> hồ sơ</span></div></section><div class="mobile-section-title"><h2>Chuyến bay</h2><button id="allFlights" class="text-btn">Xem tất cả</button></div>${table(recent)}<p class="offline-pill"><span class="dot"></span>Offline · <b class="build-tag">${escape(window.CXR_BUILD || "0.46")}</b> · Dữ liệu lưu trên điện thoại này</p><button id="createFlight" class="m3-fab">${icon("add")}<span>Tạo chuyến bay</span></button>`;
+      `<section class="mobile-welcome"><small>CXR · FLIGHT REPORT</small><h1>Sẵn sàng cho chuyến bay tiếp theo</h1><div class="welcome-stats"><span><b>${todayCount}</b> chuyến hôm nay</span><span><b>${flights.length}</b> hồ sơ</span></div></section><div class="mobile-section-title"><h2>Chuyến bay</h2><span class="smis-head"><button id="smisImport" class="text-btn smis-btn" aria-label="Lấy chuyến từ ảnh chụp SMIS">📷 SMIS</button><button id="allFlights" class="text-btn">Xem tất cả</button></span></div>${table(recent)}<p class="offline-pill"><span class="dot"></span>Offline · <b class="build-tag">${escape(window.CXR_BUILD || "0.46")}</b> · Dữ liệu lưu trên điện thoại này</p><button id="createFlight" class="m3-fab">${icon("add")}<span>Tạo chuyến bay</span></button>`;
     $("createFlight").onclick = () => openEditor();
+    $("smisImport").onclick = () => openSmis();
     $("allFlights").onclick = () => {
       go("myflight");
       dayFilter = "";
@@ -1452,6 +1453,264 @@ window.CXR_BUILD = "0.46 · nhanh551 · #92";
     d.showModal();
   }
 
+  // ---------- Lấy chuyến từ ảnh chụp danh sách SMIS (đọc chữ ngay trên máy, không cần mạng) ----------
+  // Chụp màn danh sách ARR / DEP của app SMIS (cuộn chụp vài ảnh) → chọn nhiều ảnh → app đọc chữ (Tesseract, vendor/ocr),
+  // ghép ARR + DEP cùng REG thành 1 cặp, tạo chuyến mới hoặc cập nhật chuyến đã có (cùng ngày + số hiệu). SMIS ghi đè giá trị cũ.
+  const SMIS_MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const smisHM = (v) => (v ? v.slice(0, 2) + ":" + v.slice(2) : "");
+  // Sửa lỗi đọc chữ thường gặp trong phần số: O→0, I/l→1, S→5, B→8.
+  const smisDigits = (s) => String(s || "").replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/S/g, "5").replace(/B/g, "8");
+  function parseSmis(text) {
+    const out = { date: "", items: [] };
+    const lines = String(text || "").split(/\r?\n/).map((l) => l.replace(/[^\x20-\x7E]/g, " ").trim()).filter(Boolean);
+    const dm = String(text).match(/(\d{1,2})\s*-\s*([A-Za-z]{3})\s*-\s*(\d{2})/);
+    if (dm && SMIS_MON[dm[2].toLowerCase()]) out.date = `20${dm[3]}-${String(SMIS_MON[dm[2].toLowerCase()]).padStart(2, "0")}-${dm[1].padStart(2, "0")}`;
+    let cur = null;
+    for (const raw of lines) {
+      // Dòng đầu mỗi chuyến: "1  VJ6875  KJA-CXR  CLS"
+      const h = raw.match(/^(?:\d{1,3}\s+)?([A-Za-z0-9]{2,4}?\s?[0-9OIl]{1,4}[A-Z]?)\s+([A-Z0-9]{3})\s*[-–]\s*([A-Z0-9]{3})\b/);
+      if (h) {
+        let no = h[1].replace(/[a-z]/g, "").replace(/\s/g, "");
+        const m = no.match(/^([A-Z0-9]{2})(.+)$/);
+        if (m) no = m[1] + smisDigits(m[2]);
+        const from = h[2], to = h[3];
+        if (from !== "CXR" && to !== "CXR") { cur = null; continue; }
+        cur = { dir: to === "CXR" ? "ARR" : "DEP", no, from, to, st: "", et: "", at: "", ac: "", reg: "", bay: "" };
+        out.items.push(cur);
+        continue;
+      }
+      if (!cur) continue;
+      const t = (k) => { const x = raw.match(new RegExp("\\b" + k + "\\s*[:;.,]?\\s*([0-9OIlSB]{4})\\b")); return x ? smisDigits(x[1]) : ""; };
+      for (const k of ["ST", "ET", "AT"]) { const v = t(k); if (v && /^([01]\d|2[0-3])[0-5]\d$/.test(v)) cur[k.toLowerCase()] = v; }
+      const ac = raw.match(/\bAC\s*[:;.,]?\s*([A-Z0-9]{3,5})\b/);
+      if (ac) cur.ac = ac[1].replace(/^A3(\d)O$/, "A3$10");
+      const rg = raw.match(/\bREG\s*[:;.,]?\s*([A-Z0-9-]{4,9})\b/);
+      if (rg) {
+        let r = rg[1].replace(/-/g, "");
+        const vn = r.match(/^VN[A-Z]?A?\D?([0-9OIlSB]{3})$/); // VNA817 / VNAZ201 (đọc nhầm) → VNA + 3 số
+        if (/^VN/.test(r) && vn) r = "VNA" + smisDigits(vn[1]);
+        cur.reg = r;
+      }
+      const by = raw.match(/\bBAY\s*[:;.,\/]*\s*([0-9OIlSB]{1,3})\b/);
+      if (by) cur.bay = smisDigits(by[1]);
+    }
+    return out;
+  }
+  // Ô đọc ra đáng ngờ → đọc lại lần 2 ở cỡ khác rồi lấy giá trị hợp lệ hơn.
+  const smisRegOk = (r) => /^VNA\d{3}$/.test(r) || (!/^VN/.test(r) && /^[A-Z0-9]{4,6}$/.test(r));
+  const smisPartial = (it) => !it.st && !it.reg; // chuyến bị cắt ở mép ảnh
+  const smisBad = (it) => !smisPartial(it) && (!smisRegOk(it.reg) || !it.st || !it.et || it.bay.length < 2 || !/^(?:[A-Z]{2}|[A-Z]\d|\d[A-Z])\d{1,4}[A-Z]?$/.test(it.no));
+  function smisVote(a, b) {
+    const key = (x) => x.from + x.to + "|" + x.st;
+    for (const it of a) {
+      const o = b.find((x) => key(x) === key(it)) || b[a.indexOf(it)];
+      if (!o || o.from !== it.from || o.to !== it.to) continue;
+      if (o.no.length > it.no.length && o.no.endsWith(it.no)) it.no = o.no; // "U1271" → "VU1271"
+      if (!smisRegOk(it.reg) && smisRegOk(o.reg)) it.reg = o.reg;
+      if (it.bay.length < 2 && o.bay.length >= 2 && o.bay.endsWith(it.bay)) it.bay = o.bay;
+      for (const f of ["st", "et", "at", "ac", "reg", "bay"]) if (!it[f] && o[f]) it[f] = o[f];
+    }
+    return a;
+  }
+  // Gộp nhiều ảnh (cuộn chụp trùng nhau) → mỗi chuyến 1 dòng, giữ dòng đọc được nhiều thông tin nhất.
+  function mergeSmis(items) {
+    const map = new Map();
+    for (const it of items) {
+      const k = it.date + "|" + it.dir + "|" + it.no;
+      const old = map.get(k);
+      if (!old) { map.set(k, { ...it }); continue; }
+      if (smisPartial(old) && !smisPartial(it)) { map.set(k, { ...it }); continue; }
+      for (const f of ["st", "et", "at", "ac", "reg", "bay"]) if (!old[f] && it[f]) old[f] = it[f];
+    }
+    return [...map.values()];
+  }
+  // Ghép ARR + DEP cùng ngày, cùng REG: mỗi DEP lấy ARR gần nhất trước đó (theo giờ ST).
+  function pairSmis(items) {
+    const arrs = items.filter((x) => x.dir === "ARR"), deps = items.filter((x) => x.dir === "DEP").sort((a, b) => a.st.localeCompare(b.st));
+    const used = new Set(), groups = [];
+    for (const d of deps) {
+      const cand = arrs.filter((a) => !used.has(a) && a.reg && a.reg === d.reg && a.date === d.date && (!a.st || !d.st || a.st <= d.st)).sort((a, b) => b.st.localeCompare(a.st))[0];
+      if (cand) used.add(cand);
+      groups.push({ arr: cand || null, dep: d });
+    }
+    for (const a of arrs) if (!used.has(a)) groups.push({ arr: a, dep: null });
+    const key = (g) => (g.arr?.st || g.dep?.st || "");
+    return groups.sort((a, b) => (a.arr || a.dep).date.localeCompare((b.arr || b.dep).date) || key(a).localeCompare(key(b)));
+  }
+  // Chuyến CXR đã có: cùng ngày và trùng số hiệu ARR hoặc DEP.
+  const smisFind = (g) => {
+    const date = (g.arr || g.dep).date;
+    return flights.find((f) => {
+      if (f.date !== date) return false;
+      const [a, d] = splitFlight(f.flight);
+      return (g.arr && a.toUpperCase() === g.arr.no) || (g.dep && d.toUpperCase() === g.dep.no);
+    });
+  };
+  function smisApply(g, prior) {
+    const f = prior ? { ...prior } : { id: uuid(), status: "Đang xử lý", files: [], checks: {}, values: {}, notes: "" };
+    const [oa, od] = splitFlight(prior?.flight);
+    const a = g.arr?.no || oa, d = g.dep?.no || od;
+    f.date = (g.arr || g.dep).date;
+    f.flight = a && d ? `${a}/${d}` : a || (d ? `/${d}` : "");
+    const rp = String(prior?.route || "").split(/\s*(?:→|–|—|-|\/)\s*/), p = rp.filter((x, i) => !(rp.length === 3 && i === 1));
+    const x = g.arr?.from || p[0] || "", y = g.dep?.to || p[1] || "";
+    f.route = x || y ? `${x}-CXR-${y}`.replace(/-+$/, "") : "";
+    const set = (k, v) => { if (v) f[k] = v; };
+    set("acType", g.arr?.ac || g.dep?.ac);
+    set("reg", g.arr?.reg || g.dep?.reg);
+    set("stand", g.arr?.bay || g.dep?.bay);
+    if (g.arr) { set("sta", smisHM(g.arr.st)); set("ata", smisHM(g.arr.et)); set("ataAct", smisHM(g.arr.at)); } // ata = ETA trong hộp tạo chuyến
+    if (g.dep) { set("std", smisHM(g.dep.st)); set("atd", smisHM(g.dep.et)); set("atdAct", smisHM(g.dep.at)); } // atd = ETD
+    return f;
+  }
+  let smisWorker = null, smisAndroidWait = false;
+  function loadScriptOnce(src) {
+    return new Promise((ok, bad) => {
+      if (document.querySelector(`script[data-src="${src}"]`)) return ok();
+      const s = document.createElement("script");
+      s.src = src; s.dataset.src = src; s.onload = ok; s.onerror = () => bad(Error("Không tải được bộ đọc chữ"));
+      document.head.appendChild(s);
+    });
+  }
+  async function smisOcrWorker() {
+    if (smisWorker) return smisWorker;
+    await loadScriptOnce("vendor/ocr/tesseract.min.js");
+    const base = new URL("vendor/ocr/", location.href).href;
+    smisWorker = await window.Tesseract.createWorker("eng", 1, { workerPath: base + "worker.min.js", corePath: base, langPath: base.replace(/\/$/, ""), gzip: true, workerBlobURL: false, cacheMethod: "none" });
+    await smisWorker.setParameters({ tessedit_pageseg_mode: "6" });
+    return smisWorker;
+  }
+  // Ảnh SMIS nền tối chữ sáng → đổi sang nền trắng chữ đen, phóng to, tách ngưỡng cho dễ đọc.
+  // Đã thử: phóng ảnh về ngang 1500px + ngưỡng 150 đọc đúng cả ảnh gốc lẫn ảnh APK đã thu nhỏ (1280px).
+  async function smisPrep(src, target = 1500) {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(Error("Ảnh không đọc được")); i.src = src; });
+    const k = Math.min(3.5, Math.max(0.5, target / img.naturalWidth));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    let sum = 0;
+    for (let i = 0; i < p.length; i += 16) sum += 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+    const dark = sum / (p.length / 16) < 128;
+    for (let i = 0; i < p.length; i += 4) {
+      let v = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+      if (dark) v = 255 - v;
+      v = v < 150 ? 0 : 255;
+      p[i] = p[i + 1] = p[i + 2] = v;
+    }
+    x.putImageData(d, 0, 0);
+    return c;
+  }
+  const fileToUrl = (f) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error); r.readAsDataURL(f); });
+  let smisInput = null;
+  function pickSmis() {
+    const br = window.CXRAndroid;
+    if (br && typeof br.pickPhotos === "function") { smisAndroidWait = true; return br.pickPhotos(10); } // APK: chọn được nhiều ảnh
+    if (!smisInput) {
+      smisInput = document.createElement("input");
+      smisInput.type = "file"; smisInput.accept = "image/*"; smisInput.multiple = true;
+      smisInput.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+      document.body.appendChild(smisInput);
+      smisInput.addEventListener("change", async () => {
+        const files = [...(smisInput.files || [])];
+        smisInput.value = "";
+        if (files.length) readSmis(await Promise.all(files.map(fileToUrl)));
+      });
+    }
+    smisInput.click();
+  }
+  // APK trả ảnh qua window.CXRPhotosIn (dùng chung với ảnh BBBT) → đang chờ ảnh SMIS thì chuyển sang đây.
+  const photosInBefore = window.CXRPhotosIn;
+  window.CXRPhotosIn = (arr) => {
+    if (smisAndroidWait) { smisAndroidWait = false; if (Array.isArray(arr) && arr.length) readSmis(arr); return; }
+    return photosInBefore && photosInBefore(arr);
+  };
+  let smisFound = [];
+  async function readSmis(urls) {
+    const d = openSmisSheet();
+    const st = d.querySelector(".smis-status");
+    try {
+      st.textContent = "Đang chuẩn bị bộ đọc chữ…";
+      const w = await smisOcrWorker();
+      let lastDate = smisFound.find((x) => x.date)?.date || "";
+      for (let i = 0; i < urls.length; i++) {
+        st.textContent = `Đang đọc ảnh ${i + 1}/${urls.length}…`;
+        const r = await w.recognize(await smisPrep(urls[i]));
+        const res = parseSmis(r.data.text);
+        if (res.items.some(smisBad)) {
+          st.textContent = `Đang đọc lại ảnh ${i + 1}/${urls.length} cho chắc…`;
+          smisVote(res.items, parseSmis((await w.recognize(await smisPrep(urls[i], 1800))).data.text).items);
+        }
+        if (res.date) lastDate = res.date;
+        const date = res.date || lastDate || today();
+        smisFound = mergeSmis([...smisFound, ...res.items.map((x) => ({ ...x, date }))]);
+      }
+      st.textContent = smisFound.length ? "" : "Không đọc được chuyến nào. Chụp rõ màn danh sách ARR/DEP của SMIS rồi thử lại.";
+    } catch (err) {
+      st.textContent = "Lỗi đọc ảnh: " + (err?.message || err);
+    }
+    drawSmis(d);
+  }
+  function openSmisSheet() {
+    let d = document.getElementById("smisSheet");
+    if (d) return d;
+    d = document.createElement("dialog");
+    d.id = "smisSheet";
+    d.className = "m3-sheet";
+    d.innerHTML = `<div class="smis-top"><h2>📷 Lấy từ SMIS</h2><button type="button" class="text-btn" data-sm="x">Đóng</button></div><p class="smis-status"></p><div class="smis-list"></div><div class="smis-actions"><button type="button" class="text-btn" data-sm="more">+ Thêm ảnh</button><button type="button" class="primary-btn" data-sm="save" disabled>Lưu</button></div>`;
+    document.body.appendChild(d);
+    d.addEventListener("close", () => { smisFound = []; d.remove(); });
+    d.onclick = async (e) => {
+      const a = e.target.closest("[data-sm]")?.dataset.sm;
+      if (a === "x") d.close();
+      if (a === "more") pickSmis();
+      if (a === "save") saveSmis(d);
+    };
+    d.addEventListener("change", () => updateSmisSave(d));
+    d.showModal();
+    return d;
+  }
+  let smisGroups = [];
+  function drawSmis(d) {
+    smisGroups = pairSmis(smisFound);
+    const row = (g, i) => {
+      const prior = smisFind(g), a = g.arr, p = g.dep, x = a || p;
+      const t = (lbl, v) => (v ? `<span>${lbl} <b>${smisHM(v)}</b></span>` : "");
+      const part = (!a || smisPartial(a)) && (!p || smisPartial(p)); // chỉ có số hiệu (bị cắt mép ảnh) → bỏ tick sẵn
+      const route = `${a?.from || ""}-CXR-${p?.to || ""}`.replace(/^-|-$/g, "");
+      return `<label class="smis-row${part ? " part" : ""}"><input type="checkbox" data-gi="${i}" ${part ? "" : "checked"}><span class="smis-main"><b>${escape(a?.no || "—")} / ${escape(p?.no || "—")}</b><span class="smis-tag ${part ? "part" : prior ? "upd" : "new"}">${part ? "Thiếu dữ liệu · chụp thêm" : prior ? "Cập nhật" : "Mới"}</span><small>${escape(route)} · ${escape(x.date.split("-").reverse().join("/"))}</small><small>REG <b>${escape(a?.reg || p?.reg || "?")}</b> · ${escape(a?.ac || p?.ac || "")} · BAY <b>${escape(a?.bay || p?.bay || "")}</b></small><small class="smis-times">${a ? t("STA", a.st) + t("ETA", a.et) + t("ATA", a.at) : ""}${p ? t("STD", p.st) + t("ETD", p.et) + t("ATD", p.at) : ""}</small></span></label>`;
+    };
+    d.querySelector(".smis-list").innerHTML = smisGroups.map(row).join("");
+    const nA = smisFound.filter((x) => x.dir === "ARR").length, nD = smisFound.length - nA;
+    if (smisFound.length && !d.querySelector(".smis-status").textContent) d.querySelector(".smis-status").textContent = `Đọc được ${nA} ARR · ${nD} DEP → ${smisGroups.length} chuyến. Bỏ tick chuyến không cần.`;
+    updateSmisSave(d);
+  }
+  function updateSmisSave(d) {
+    const n = d.querySelectorAll("[data-gi]:checked").length, b = d.querySelector('[data-sm="save"]');
+    b.disabled = !n;
+    b.textContent = n ? `Lưu ${n} chuyến` : "Lưu";
+  }
+  async function saveSmis(d) {
+    const b = d.querySelector('[data-sm="save"]');
+    b.disabled = true;
+    let ok = 0, fail = 0;
+    for (const c of d.querySelectorAll("[data-gi]:checked")) {
+      const g = smisGroups[+c.dataset.gi];
+      try { await saveFlight(smisApply(g, smisFind(g)), "Lấy từ SMIS", false); ok++; } catch (err) { fail++; console.warn(err); }
+    }
+    d.close();
+    render();
+    notice(`Đã lưu ${ok} chuyến từ SMIS` + (fail ? ` · ${fail} chuyến lỗi` : ""));
+  }
+  window.__smis = { parseSmis, mergeSmis, pairSmis, smisApply }; // để kiểm thử
+  function openSmis() {
+    smisFound = [];
+    openSmisSheet();
+    pickSmis();
+  }
+
   function openBbbtQuick() {
     const f = active();
     if (!f || !canEdit(f) || templateId !== BBBT) return;
@@ -1646,9 +1905,9 @@ window.CXR_BUILD = "0.46 · nhanh551 · #92";
         case "vzSta": return f.sta || "";
         case "vzEta": return f.ata || f.sta || ""; // ETA từ hộp tạo chuyến (trống thì lấy STA)
         case "vzEtd": return f.atd || f.std || ""; // ETD từ hộp tạo chuyến (trống thì lấy STD)
-        case "vzAta": return ""; // ATA thực tế: nhập tay trên phiếu
+        case "vzAta": return f.ataAct || ""; // ATA thực tế: lấy từ SMIS (nếu có), không thì nhập tay
         case "vzStd": return f.std || "";
-        case "vzAtd": return ""; // ATD thực tế: nhập tay trên phiếu
+        case "vzAtd": return f.atdAct || ""; // ATD thực tế: lấy từ SMIS (nếu có), không thì nhập tay
         case "vzArrPax": return f.pax || "";
         case "vzArrCargo": return f.cargo || "";
         case "vzArrBag": { // Baggage PCS/KGS: tổng số kiện (Y BAG + C BAG) của hộp tạo chuyến, "/" để nhập tiếp số kg
